@@ -101,7 +101,7 @@ function AuditoriasActivas() {
       setRisks(linkedRisks);
       setControls(linkedControls);
       if (auditId) {
-        const auditFromRoute = [...active, ...proposals].find((item) => item.id === auditId) || null;
+        const auditFromRoute = [...active, ...proposals].find((item) => String(item.id) === String(auditId)) || null;
         setSelectedAudit(auditFromRoute);
         setActiveStep(initialWorkflowStep(auditFromRoute));
         setAuditContext(await getAuditContext(auditId));
@@ -125,7 +125,7 @@ function AuditoriasActivas() {
         setRisks(linkedRisks);
         setControls(linkedControls);
         const auditFromRoute = auditId
-          ? [...active, ...proposals].find((item) => item.id === auditId) || null
+          ? [...active, ...proposals].find((item) => String(item.id) === String(auditId)) || null
           : null;
         setSelectedAudit(auditFromRoute || null);
         if (auditFromRoute) {
@@ -160,6 +160,27 @@ function AuditoriasActivas() {
     });
     return () => { cancelled = true; };
   }, [auditId]);
+
+  useEffect(() => {
+    if (!auditId || loading) return;
+
+    // Esperar a que React termine de renderizar las tarjetas.
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(`audit-${auditId}`);
+
+      if (target) {
+        target.scrollIntoView({
+          behavior: "auto",
+          block: "center",
+          inline: "nearest"
+        });
+
+        target.focus({ preventScroll: true });
+      }
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [auditId, loading, activeAudits, approvedAudits]);
 
   const governanceSteps = [
     { id: "annual", label: "Plan anual", icon: Target },
@@ -615,7 +636,7 @@ function AuditoriasActivas() {
           ) : (
             <div className="planning-list">
               {approvedAudits.map((audit) => (
-                <article className="planning-card active-audit-card" key={audit.id}>
+                <article className="planning-card active-audit-card" id={`audit-${audit.id}`} key={audit.id}>
                   <div className="planning-card-icon"><CheckCircle2 size={21} aria-hidden="true" /></div>
                   <div className="planning-card-content">
                     <span className="planning-id" title={audit.id}>{displayAuditId(audit.id, audit.auditFolio || audit.folio)} · {audit.quarter} {audit.year}</span>
@@ -694,11 +715,11 @@ function AuditoriasActivas() {
                       )}
                       {nextGovernanceStep && !nextGovernanceStep.locked &&
                         ["ACTIVE", "CLOSED"].includes(selectedAudit.status) && (
-                        <button type="button" className="governance-continue" onClick={continueGovernance} disabled={busyId === selectedAudit?.id}>
-                          {busyId === selectedAudit?.id ? "Guardando..." : `Continuar a ${nextGovernanceStep.label}`}
-                          <ArrowRight size={17} aria-hidden="true" />
-                        </button>
-                      )}
+                          <button type="button" className="governance-continue" onClick={continueGovernance} disabled={busyId === selectedAudit?.id}>
+                            {busyId === selectedAudit?.id ? "Guardando..." : `Continuar a ${nextGovernanceStep.label}`}
+                            <ArrowRight size={17} aria-hidden="true" />
+                          </button>
+                        )}
                     </div>
 
                     <nav className="governance-tabs" aria-label="Secciones del expediente">

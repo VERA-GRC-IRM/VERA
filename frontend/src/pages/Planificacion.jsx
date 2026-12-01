@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, ClipboardList, MoreHorizontal, Pencil, Plus, Trash2, X, XCircle } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import useAutomaticRefresh from "../hooks/useAutomaticRefresh";
@@ -7,6 +7,7 @@ import PlanningHistoryButton from "../components/PlanningHistoryButton";
 import ShareLinkButton from "../components/ShareLinkButton";
 import { getAvailableOrgUnits } from "../services/orgUnitService";
 import { getBusinessContext } from "../services/businessContextService";
+import { useSearchParams } from "react-router-dom";
 import {
   approveAuditProposal,
   createAuditProposal,
@@ -77,6 +78,8 @@ function Planificacion() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [searchParams] = useSearchParams();
+  const proposalId = searchParams.get("proposalId");
 
   const loadOrgUnits = () => {
     setOrgUnitsLoading(true);
@@ -130,12 +133,14 @@ function Planificacion() {
         if (!canCreate || Number(value.userId) !== Number(user?.id) || value.expiresAt < Date.now()) return;
         const draft = value.draft;
         if (!draft || typeof draft !== "object") return;
-        const next = { ...EMPTY_FORM,
+        const next = {
+          ...EMPTY_FORM,
           title: String(draft.title || "").slice(0, 120), area: String(draft.area || "").slice(0, 100),
           objective: String(draft.objective || "").slice(0, 500), scope: String(draft.scope || "").slice(0, 500),
           justification: String(draft.justification || "").slice(0, 500),
           likelihood: [1, 2, 3].includes(Number(draft.likelihood)) ? Number(draft.likelihood) : 2,
-          impact: [1, 2, 3].includes(Number(draft.impact)) ? Number(draft.impact) : 2 };
+          impact: [1, 2, 3].includes(Number(draft.impact)) ? Number(draft.impact) : 2
+        };
         setInitialForm(JSON.stringify(next));
         setForm(next);
         setEditingId(null);
@@ -150,6 +155,41 @@ function Planificacion() {
   const approvedProposals = items.filter((item) => item.status === "APPROVED");
   const rejectedProposals = items.filter((item) => item.status === "REJECTED");
 
+  const proposalLists = useMemo(
+    () => [...openProposals, ...approvedProposals, ...rejectedProposals],
+    [openProposals, approvedProposals, rejectedProposals]
+  );
+
+  useEffect(() => {
+    if (!proposalId || loading) return;
+
+    const proposalExists = proposalLists.some(
+      (item) => String(item.id) === String(proposalId)
+    );
+
+    if (!proposalExists) return;
+
+    // Esperar a que el navegador haya actualizado el DOM.
+    const firstFrame = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const target = document.getElementById(
+          `proposal-${proposalId}`
+        );
+
+        if (!target) return;
+
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+
+        target.focus({ preventScroll: true });
+      });
+    });
+
+    return () => cancelAnimationFrame(firstFrame);
+  }, [proposalId, loading, proposalLists]);
+
   const updateForm = (field, value) => setForm({ ...form, [field]: value });
   const orgUnitName = (id) => orgUnits.find((unit) => unit.id === id)?.name || "Entidad asignada";
   const manageableUnits = orgUnits.filter((unit) => unit.accessLevel === "MANAGE");
@@ -160,15 +200,23 @@ function Planificacion() {
   const toggleBusinessContext = (record) => setForm((current) => {
     const selected = current.businessContextReferences || [];
     const already = selected.some((reference) => reference.contextId === record.contextId);
-    return { ...current, businessContextReferences: already
-      ? selected.filter((reference) => reference.contextId !== record.contextId)
-      : [...selected, { contextId: record.contextId, revision: record.revision,
-        kind: record.kind, code: record.code, name: record.name }] };
+    return {
+      ...current, businessContextReferences: already
+        ? selected.filter((reference) => reference.contextId !== record.contextId)
+        : [...selected, {
+          contextId: record.contextId, revision: record.revision,
+          kind: record.kind, code: record.code, name: record.name
+        }]
+    };
   });
-  const updateBusinessContextVersion = (record) => setForm((current) => ({ ...current,
+  const updateBusinessContextVersion = (record) => setForm((current) => ({
+    ...current,
     businessContextReferences: current.businessContextReferences.map((reference) =>
-      reference.contextId === record.contextId ? { contextId: record.contextId, revision: record.revision,
-        kind: record.kind, code: record.code, name: record.name } : reference) }));
+      reference.contextId === record.contextId ? {
+        contextId: record.contextId, revision: record.revision,
+        kind: record.kind, code: record.code, name: record.name
+      } : reference)
+  }));
 
   const openCreate = () => {
     setEditingId(null);
@@ -342,6 +390,7 @@ function Planificacion() {
               {openProposals.map((item) => (
                 <article
                   className="planning-card"
+                  id={`proposal-${item.id}`}
                   key={item.id}
                   onClick={() => openDetails(item)}
                   onKeyDown={(event) => {
@@ -547,7 +596,7 @@ function Planificacion() {
           ) : (
             <div className="planning-list">
               {rejectedProposals.map((item) => (
-                <article className="planning-card rejected-card" key={item.id}>
+                <article className="planning-card rejected-card" id={`proposal-${item.id}`} key={item.id}>
                   <div className="planning-card-icon"><XCircle size={22} aria-hidden="true" /></div>
                   <div className="planning-card-content">
                     <div className="proposal-heading">
@@ -595,8 +644,10 @@ function Planificacion() {
                     {editingId ? (
                       <input readOnly value={form.orgUnitId ? orgUnitName(form.orgUnitId) : "Sin asignar"} />
                     ) : (
-                      <select value={form.orgUnitId} onChange={(event) => setForm((current) => ({ ...current,
-                        orgUnitId: event.target.value, businessContextReferences: [] }))}
+                      <select value={form.orgUnitId} onChange={(event) => setForm((current) => ({
+                        ...current,
+                        orgUnitId: event.target.value, businessContextReferences: []
+                      }))}
                         disabled={orgUnitsLoading || Boolean(orgUnitsError)}>
                         <option value="">Sin asignar todavía</option>
                         {manageableUnits.map((unit) => (

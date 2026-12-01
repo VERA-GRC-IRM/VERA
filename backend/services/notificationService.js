@@ -29,7 +29,7 @@ const buildNotifications = ({ proposals, actions = [], risks = [], controls = []
         priority: proposal.risk === "Alto" ? "HIGH" : "MEDIUM",
         createdAt: proposal.createdAt,
         dueAt: null,
-        path: "/planificacion"
+        path: `/planificacion?proposalId=${encodeURIComponent(proposal.id)}`
       });
     }
 
@@ -43,7 +43,7 @@ const buildNotifications = ({ proposals, actions = [], risks = [], controls = []
         priority: "LOW",
         createdAt: proposal.createdAt,
         dueAt: null,
-        path: "/planificacion"
+        path: `/planificacion?proposalId=${encodeURIComponent(proposal.id)}`
       });
     }
 
@@ -53,7 +53,8 @@ const buildNotifications = ({ proposals, actions = [], risks = [], controls = []
         title: proposal.status === "APPROVED" ? "Propuesta aprobada" : "Propuesta rechazada",
         description: `${proposal.title} · ${proposal.area}`, entityId: proposal.id,
         priority: "MEDIUM", createdAt: proposal.approvedAt || proposal.rejectedAt || proposal.updatedAt || proposal.createdAt,
-        dueAt: null, path: "/planificacion"
+        dueAt: null, 
+        path: `/planificacion?proposalId=${encodeURIComponent(proposal.id)}`
       });
     }
 
@@ -67,7 +68,7 @@ const buildNotifications = ({ proposals, actions = [], risks = [], controls = []
         priority: "MEDIUM",
         createdAt: proposal.approvedAt || proposal.createdAt,
         dueAt: proposal.startDate || null,
-        path: "/auditorias-activas"
+        path: `/auditorias-activas/${encodeURIComponent(proposal.id)}`
       });
     }
 
@@ -83,7 +84,7 @@ const buildNotifications = ({ proposals, actions = [], risks = [], controls = []
         priority: overdue ? "HIGH" : dueSoon ? "MEDIUM" : "LOW",
         createdAt: proposal.startedAt || proposal.createdAt,
         dueAt: proposal.endDate || null,
-        path: "/auditorias-activas"
+        path: `/auditorias-activas/${encodeURIComponent(proposal.id)}`
       });
     }
   }
