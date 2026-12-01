@@ -16,7 +16,8 @@ test("notification service ranks high before medium and low items deterministica
   assert.equal(notifications[0].id, "PROPOSAL_REVIEW:AUD-HIGH");
   assert.equal(notifications[1].id, "PROPOSAL_REVIEW:AUD-MED");
   assert.equal(notifications[2].type, "AUDIT_START");
-  assert.equal(notifications[2].path, "/auditorias-activas");
+  assert.equal(notifications[2].path, "/auditorias-activas/AUD-APPROVED");
+  assert.equal(notifications[0].path, "/planificacion?proposalId=AUD-HIGH");
 });
 
 test("auditor notifications are scoped to assignments and classify overdue/due-soon dates", () => {

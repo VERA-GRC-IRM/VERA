@@ -38,7 +38,7 @@ const proposalCreated = async (proposal) => {
     id: `PROPOSAL_REVIEW:${proposal.id}`, type: "PROPOSAL_REVIEW",
     title: "Propuesta pendiente de decisión", description: `${proposal.title} · ${proposal.area}`,
     entityId: proposal.id, priority: proposal.risk === "Alto" ? "HIGH" : "MEDIUM",
-    createdAt: proposal.createdAt, dueAt: null, path: "/planificacion"
+    createdAt: proposal.createdAt, dueAt: null, path: `/planificacion?proposalId=${encodeURIComponent(proposal.id)}`
   });
 };
 
@@ -47,13 +47,13 @@ const proposalDecided = (proposal) => deliver([proposal.createdBy?.id], "AUDIT",
   title: proposal.status === "APPROVED" ? "Propuesta aprobada" : "Propuesta rechazada",
   description: `${proposal.title} · ${proposal.area}`, entityId: proposal.id, priority: "MEDIUM",
   createdAt: proposal.approvedAt || proposal.rejectedAt || proposal.updatedAt || proposal.createdAt,
-  dueAt: null, path: "/planificacion"
+  dueAt: null, path: `/planificacion?proposalId=${encodeURIComponent(proposal.id)}`
 });
 
 const auditAssigned = (audit) => deliver([audit.responsibleId], "AUDIT", audit.id, {
   id: `AUDIT_FOLLOW_UP:${audit.id}`, type: "AUDIT_FOLLOW_UP", title: "Auditoría activa asignada",
   description: `${audit.title} · ${audit.area}`, entityId: audit.id, priority: "LOW",
-  createdAt: audit.startedAt || audit.createdAt, dueAt: audit.endDate || null, path: "/auditorias-activas"
+  createdAt: audit.startedAt || audit.createdAt, dueAt: audit.endDate || null, path: `/auditorias-activas/${encodeURIComponent(audit.id)}`
 });
 
 const actionAssigned = (action) => deliver([action.assigneeId], action.sourceType, action.sourceId, {

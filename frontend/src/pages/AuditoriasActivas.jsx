@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Activity, ArrowLeft, ArrowRight, Bot, CheckCircle2, ClipboardCheck, Download, FileImage, FileSpreadsheet, FileText, Flag, GitBranch, LockKeyhole, Pencil, Play, Plus, RefreshCw, Save, ShieldAlert, Target, Upload, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, Bot, CheckCircle2, ClipboardCheck, Download, FileImage, FileSpreadsheet, FileText, Flag, LockKeyhole, Pencil, Play, Plus, RefreshCw, Save, ShieldAlert, Target, Upload, X } from "lucide-react";
 import { uploadEvidenceFile, getEvidenceDownloadUrl } from "../services/evidenceService";
 import Sidebar from "../components/Sidebar";
 import AssistantDrawer from "../components/AssistantDrawer";
@@ -101,7 +101,7 @@ function AuditoriasActivas() {
       setRisks(linkedRisks);
       setControls(linkedControls);
       if (auditId) {
-        const auditFromRoute = [...active, ...proposals].find((item) => item.id === auditId) || null;
+        const auditFromRoute = [...active, ...proposals].find((item) => String(item.id) === String(auditId)) || null;
         setSelectedAudit(auditFromRoute);
         setActiveStep(initialWorkflowStep(auditFromRoute));
         setAuditContext(await getAuditContext(auditId));
@@ -125,7 +125,7 @@ function AuditoriasActivas() {
         setRisks(linkedRisks);
         setControls(linkedControls);
         const auditFromRoute = auditId
-          ? [...active, ...proposals].find((item) => item.id === auditId) || null
+          ? [...active, ...proposals].find((item) => String(item.id) === String(auditId)) || null
           : null;
         setSelectedAudit(auditFromRoute || null);
         if (auditFromRoute) {
@@ -160,6 +160,27 @@ function AuditoriasActivas() {
     });
     return () => { cancelled = true; };
   }, [auditId]);
+
+  useEffect(() => {
+    if (!auditId || loading) return;
+
+    // Esperar a que React termine de renderizar las tarjetas.
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(`audit-${auditId}`);
+
+      if (target) {
+        target.scrollIntoView({
+          behavior: "auto",
+          block: "center",
+          inline: "nearest"
+        });
+
+        target.focus({ preventScroll: true });
+      }
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [auditId, loading, activeAudits, approvedAudits]);
 
   const governanceSteps = [
     { id: "annual", label: "Plan anual", icon: Target },
@@ -470,7 +491,7 @@ function AuditoriasActivas() {
       <Sidebar active="auditorias-activas" />
       <main className="dashboard-main">
         <section className={`dashboard-content planning-page clean-header-page active-audits-page ${isGovernanceRoute ? "governance-route" : ""}`}>
-          <div className="dashboard-header">
+          <div className="dashboard-header" data-tour="audits-header">
             <div>
               <span className="eyebrow">EJECUCIÓN Y RIESGO</span>
               <h1>Auditorías activas y matriz de riesgos</h1>
@@ -490,7 +511,7 @@ function AuditoriasActivas() {
             <div><strong>{activeAudits.filter((audit) => riskFor(audit.likelihood ?? 2, audit.impact ?? 2) === "Alto").length}</strong><span>Riesgo alto en curso</span></div>
           </div>
 
-          <section className="risk-matrix-panel" aria-labelledby="risk-matrix-title">
+          <section className="risk-matrix-panel" aria-labelledby="risk-matrix-title" data-tour="audits-matrix">
             <div className="planning-section-heading">
               <div>
                 <span className="eyebrow">MATRIZ 3 × 3</span>
@@ -559,7 +580,7 @@ function AuditoriasActivas() {
             )}
           </section>
 
-          <div className="planning-section-heading active-list-heading">
+          <div className="planning-section-heading active-list-heading" data-tour="active-audit-list">
             <div><span className="eyebrow">SEGUIMIENTO</span><h2>En curso</h2></div>
             <span>{activeAudits.length} activas</span>
           </div>
@@ -606,7 +627,7 @@ function AuditoriasActivas() {
             </div>
           )}
 
-          <div className="planning-section-heading active-list-heading">
+          <div className="planning-section-heading active-list-heading" data-tour="approved-audit-list">
             <div><span className="eyebrow">LISTAS PARA EJECUCIÓN</span><h2>Aprobadas pendientes de inicio</h2></div>
             <span>{approvedAudits.length} aprobadas</span>
           </div>
@@ -615,7 +636,7 @@ function AuditoriasActivas() {
           ) : (
             <div className="planning-list">
               {approvedAudits.map((audit) => (
-                <article className="planning-card active-audit-card" key={audit.id}>
+                <article className="planning-card active-audit-card" id={`audit-${audit.id}`} key={audit.id}>
                   <div className="planning-card-icon"><CheckCircle2 size={21} aria-hidden="true" /></div>
                   <div className="planning-card-content">
                     <span className="planning-id" title={audit.id}>{displayAuditId(audit.id, audit.auditFolio || audit.folio)} · {audit.quarter} {audit.year}</span>
@@ -651,7 +672,7 @@ function AuditoriasActivas() {
                       <button type="button" className="secondary-action" onClick={() => setAssistantFocus({ type: "audit", id: selectedAudit.id, title: selectedAudit.title })}><Bot size={15} aria-hidden="true" /> Analizar con IA</button>
                       <button type="button" className="secondary-action" onClick={() => navigate(`/auditorias-activas/${encodeURIComponent(selectedAudit.id)}/comite`)}><FileText size={15} aria-hidden="true" /> Ficha para comité</button>
                     </div>
-                    <div className="governance-progress">
+                    <div className="governance-progress" data-tour="audit-tabs">
                       <span>PROGRESO GENERAL</span>
                       <strong>{currentProgress}%</strong>
                     </div>
@@ -659,7 +680,7 @@ function AuditoriasActivas() {
                 </header>
 
                 <div className="governance-body">
-                  <aside className="governance-sidebar">
+                  <aside className="governance-sidebar" data-tour="audit-workflow">
                     <span className="eyebrow">FLUJO DE GOBIERNO</span>
                     {governanceSteps.map(({ id, label, icon: Icon, locked }, index) => (
                       <button
@@ -694,17 +715,16 @@ function AuditoriasActivas() {
                       )}
                       {nextGovernanceStep && !nextGovernanceStep.locked &&
                         ["ACTIVE", "CLOSED"].includes(selectedAudit.status) && (
-                        <button type="button" className="governance-continue" onClick={continueGovernance} disabled={busyId === selectedAudit?.id}>
-                          {busyId === selectedAudit?.id ? "Guardando..." : `Continuar a ${nextGovernanceStep.label}`}
-                          <ArrowRight size={17} aria-hidden="true" />
-                        </button>
-                      )}
+                          <button type="button" className="governance-continue" onClick={continueGovernance} disabled={busyId === selectedAudit?.id}>
+                            {busyId === selectedAudit?.id ? "Guardando..." : `Continuar a ${nextGovernanceStep.label}`}
+                            <ArrowRight size={17} aria-hidden="true" />
+                          </button>
+                        )}
                     </div>
 
                     <nav className="governance-tabs" aria-label="Secciones del expediente">
                       {[
-                        ["summary", "Resumen", Target],
-                        ["map", "Mapa del expediente", GitBranch],
+                        ["summary", "Expediente", Target],
                         ["risks", "Riesgos", ShieldAlert],
                         ["controls", "Controles", ClipboardCheck],
                         ["findings", "Hallazgos", Flag],
@@ -721,15 +741,15 @@ function AuditoriasActivas() {
                       ))}
                     </nav>
 
-                    <div className="governance-panel">
-                      {activeStep === "report" && currentContext && <section aria-label="Reporte de auditoría">
+                    <div className="governance-panel" data-tour="audit-records">
+                      {activeStep === "report" && currentContext && <section aria-label="Reporte de auditoría" data-tour="audit-report">
                         <h3>Reporte del expediente</h3>
                         <p>{currentContext.audit.title} · {currentContext.audit.status} · {currentContext.audit.area}</p>
                         <p>{linkedRisks.length} riesgos · {linkedControls.length} controles · {linkedFindings.length} hallazgos · {linkedEvidence.length} evidencias vinculadas.</p>
                         <button type="button" className="secondary-action" onClick={() => navigate(`/auditorias-activas/${encodeURIComponent(selectedAudit.id)}`)}>Ver reporte y descargar CSV o PDF</button>
                       </section>}
                       {currentContextError && <p role="alert">No se pudieron cargar las relaciones: {currentContextError}</p>}
-                      {activeTab !== "summary" && activeTab !== "activity" && !currentContext && !currentContextError && <p role="status">Cargando relaciones del expediente...</p>}
+                      {activeTab !== "activity" && !currentContext && !currentContextError && <p role="status">Cargando expediente...</p>}
                       {activeTab === "summary" && (
                         <>
                           <h3>Resumen de auditoría</h3>
@@ -742,10 +762,10 @@ function AuditoriasActivas() {
                           </div>
                         </>
                       )}
-                      {activeTab === "map" && currentContext && (
+                      {activeTab === "summary" && currentContext && (
                         <section className="audit-context-map" aria-label="Mapa del expediente">
-                          <h3>Mapa del expediente</h3>
-                          <p>Relaciones registradas y visibles para tu cuenta. Cada cifra abre su sección del expediente.</p>
+                          <h3>Relaciones del expediente</h3>
+                          <p>Abre una sección para revisar sus registros vinculados.</p>
                           <div className="audit-context-metrics">
                             {[["risks", "Riesgos"], ["controls", "Controles"], ["findings", "Hallazgos"], ["evidence", "Evidencias"]].map(([key, label]) => (
                               <button key={key} type="button" onClick={() => setActiveTab(key)}>
