@@ -181,9 +181,7 @@ function GuidedTour() {
 
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
-  const [viewed, setViewed] = useState(false);
   const [savingViewed, setSavingViewed] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [position, setPosition] = useState(null);
 
@@ -208,8 +206,10 @@ function GuidedTour() {
   const navigateRef = useRef(navigate);
   const stepsRef = useRef(steps);
 
-  navigateRef.current = navigate;
-  stepsRef.current = steps;
+  useEffect(() => {
+    navigateRef.current = navigate;
+    stepsRef.current = steps;
+  }, [navigate, steps]);
 
   const isPublicRoute = [
     "/",
@@ -299,7 +299,6 @@ function GuidedTour() {
       await markTutorialAsViewed();
 
       // Solo se cierra cuando Supabase confirma el registro.
-      setViewed(true);
       setActive(false);
       clearHighlight();
     } catch (error) {
@@ -329,13 +328,10 @@ function GuidedTour() {
       user.roleTour ||
       !localStorage.getItem("token")
     ) {
-      setLoading(false);
       return undefined;
     }
 
     let cancelled = false;
-
-    setLoading(true);
 
     getTutorialProgress()
       .then((progress) => {
@@ -353,11 +349,6 @@ function GuidedTour() {
           setError(
             `No se pudo consultar el estado del tutorial: ${loadError.message}`
           );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
         }
       });
 
