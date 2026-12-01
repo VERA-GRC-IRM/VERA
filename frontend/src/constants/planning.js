@@ -13,8 +13,9 @@ export const RISK_FACTORS = [
   { value: 3, label: "Alta" }
 ];
 
-// Debe coincidir con los permisos de propuestas del backend.
+// Debe coincidir con los conjuntos de permisos de backend/config/roles.js.
 export const RISK_CONTROL_MANAGE_ROLES = ["SUPER_ADMIN", "GERENTE"];
+export const AUDIT_RISK_MANAGE_ROLES = [...RISK_CONTROL_MANAGE_ROLES, "AUDITOR"];
 export const CONTROL_MANAGE_ROLES = [...RISK_CONTROL_MANAGE_ROLES, "AUDITOR"];
 export const AUDIT_PROPOSAL_CREATE_ROLES = ["SUPER_ADMIN", "GERENTE", "JEFATURA"];
 export const AUDIT_PROPOSAL_DELETE_ROLES = ["SUPER_ADMIN", "GERENTE"];

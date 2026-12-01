@@ -9,9 +9,13 @@ La regla vigente se obtiene de [`backend/config/roles.js`](https://github.com/VE
 | Crear propuesta | Sí | No | Sí | No | Sí |
 | Aprobar, iniciar, cerrar o rechazar propuesta/auditoría | Sí | No | Sí | No | No |
 | Eliminar propuesta según reglas de estado | Sí | No | Sí | No | No |
-| Registrar o evaluar riesgo/control | Sí | No | Sí | No | No |
+| Administrar riesgos del registro (crear, editar, evaluar o responder) | Sí | No | Sí | No | No |
+| Crear, editar, vincular, desvincular o evaluar riesgos dentro de una auditoría asignada | Sí | No | Sí | No | Sí, solo responsable |
+| Crear o evaluar controles | Sí | No | Sí | Sí, sobre riesgos propios/asignados | No |
 
 **Alcance por expediente.** Estar en un conjunto de roles no garantiza acceso a cualquier registro. Por ejemplo, Auditoría ve auditorías y riesgos asignados y controles relacionados; evidencias, hallazgos, comentarios y asistente revalidan la visibilidad de la entidad. Una respuesta 404 puede ocultar la existencia de un registro ajeno.
+
+El Auditor responsable puede gestionar los riesgos vinculados a su auditoría asignada, pero no crear ni administrar riesgos del registro general. El backend comprueba tanto el rol como la asignación del expediente.
 
 ## Flujo de identidad
 

@@ -1,7 +1,7 @@
 const riskRepository = require("../repositories/riskRepository");
 const planningRepository = require("../repositories/planningRepository");
 const userRepository = require("../repositories/userRepository");
-const { ROLES, RISK_CONTROL_MANAGE_ROLES } = require("../config/roles");
+const { ROLES, AUDIT_RISK_MANAGE_ROLES } = require("../config/roles");
 const { USER_STATUS } = require("../config/accountRules");
 const { assertWritableRecordScope } = require("./recordScopeVisibility");
 const { canViewRecordScope } = require("./recordScopeVisibility");
@@ -64,7 +64,7 @@ const assertCanManageAuditRisks = async (user, audit) => {
   if (!currentUser || currentUser.status !== USER_STATUS.ACTIVE || currentUser.role !== user.role) {
     throw fail("Cambió tu acceso. Inicia sesión de nuevo.", 409);
   }
-  if (!RISK_CONTROL_MANAGE_ROLES.includes(user.role) && user.role !== ROLES.AUDITOR) {
+  if (!AUDIT_RISK_MANAGE_ROLES.includes(user.role)) {
     throw fail("Tu rol no puede administrar riesgos de auditoría.", 403);
   }
   if (user.role === ROLES.AUDITOR && audit.responsibleId !== user.id) {

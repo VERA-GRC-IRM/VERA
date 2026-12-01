@@ -13,7 +13,7 @@ test("panel de portafolio: navegación por teclado entre pestañas", async ({ pa
 
   const tabs = page.getByRole("tablist", { name: "Secciones del panel" });
   const overview = tabs.getByRole("tab", { name: "Panorama" });
-  const commitments = tabs.getByRole("tab", { name: "Mis compromisos" });
+  const commitments = tabs.getByRole("tab", { name: "Asignado a ti" });
   const analysis = tabs.getByRole("tab", { name: "Estado y riesgo" });
   const priorities = tabs.getByRole("tab", { name: "Por atender" });
 

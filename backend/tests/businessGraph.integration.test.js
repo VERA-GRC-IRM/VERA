@@ -47,6 +47,12 @@ test("business graph includes declared relationships and excludes denied scopes"
     businessContextReferences: [{ contextId: process.contextId, revision: 1 }] } });
   assert.equal(riskResponse.status, 201);
   const risk = (await riskResponse.json()).risk;
+  assert.equal((await send(base, "/api/risks", { id: 5, method: "POST", body: {
+    title: `Riesgo global de auditor ${stamp}`,
+    description: "Intento sintético de escritura fuera de una auditoría asignada.",
+    area: "Operaciones", ownerId: 5, likelihood: 2, impact: 2,
+    note: "La prueba confirma que el registro general requiere rol de gestión."
+  } })).status, 403);
   const controlResponse = await send(base, "/api/controls", { method: "POST", body: {
     title: `Control del mapa ${stamp}`, description: "Control sintético que verifica el riesgo vinculado.",
     type: "DETECTIVE", frequency: "Monthly", ownerId: 1, riskIds: [risk.id], rating: 3,
@@ -105,6 +111,48 @@ test("business graph includes declared relationships and excludes denied scopes"
   assert.ok(graph.edges.every(({ source, target }) => ids.has(source) && ids.has(target)));
   const auditorGraph = await (await send(base, "/api/business-context/graph", { id: 5 })).json();
   assert.ok(!auditorGraph.nodes.some(({ id }) => id === `risk:${risk.id}` || id === `audit:${proposal.id}`));
+
+  const assignedProposalResponse = await send(base, "/api/planning", { method: "POST", body: {
+    title: `Auditoría asignada ${stamp}`, area: "Operaciones",
+    objective: "Revisar los riesgos vinculados al expediente.",
+    scope: "Alcance sintético para probar permisos por rol.",
+    justification: "Comprobar el acceso del responsable asignado.",
+    quarter: "Q4", year: 2026, responsibleId: 5
+  } });
+  assert.equal(assignedProposalResponse.status, 201);
+  const assignedProposal = (await assignedProposalResponse.json()).proposal;
+  const roleStatuses = new Map([[1, 201], [2, 403], [3, 201], [4, 403], [5, 201]]);
+  const auditRisksByRole = new Map();
+  for (const [userId, expectedStatus] of roleStatuses) {
+    const response = await send(base, `/api/risks/audit/${assignedProposal.id}`, {
+      id: userId, method: "POST", body: {
+        title: `Riesgo ${userId} ${stamp}`,
+        description: "Riesgo sintético para comprobar permisos de escritura por rol.",
+        area: "Operaciones", ownerId: userId,
+        likelihood: 2, impact: 2,
+        note: "Justificación sintética para probar el acceso al expediente."
+      }
+    });
+    assert.equal(response.status, expectedStatus);
+    if (expectedStatus === 201) auditRisksByRole.set(userId, (await response.json()).risk);
+  }
+  const assignedAuditorRisk = auditRisksByRole.get(5);
+  assert.equal(assignedAuditorRisk.ownerId, 5);
+  assert.equal((await send(base, `/api/risks/audit/${assignedProposal.id}/${assignedAuditorRisk.id}`, {
+    id: 5, method: "PATCH", body: { title: `Riesgo auditor editado ${stamp}` }
+  })).status, 200);
+  assert.equal((await send(base, `/api/risks/audit/${assignedProposal.id}/${assignedAuditorRisk.id}/evaluate`, {
+    id: 5, method: "POST", body: {
+      likelihood: 1, impact: 2, note: "La evaluación verifica la autorización del auditor asignado."
+    }
+  })).status, 200);
+  assert.equal((await send(base, `/api/risks/audit/${assignedProposal.id}/${assignedAuditorRisk.id}`, {
+    id: 5, method: "DELETE"
+  })).status, 200);
+  assert.equal((await send(base, `/api/risks/audit/${assignedProposal.id}/${assignedAuditorRisk.id}`, {
+    id: 2, method: "PATCH", body: { title: `Edición no autorizada ${stamp}` }
+  })).status, 403);
+
   assert.equal((await send(base, `/api/risks/audit/${proposal.id}/${risk.id}`, { method: "DELETE" })).status, 200);
   const afterUnlink = await (await send(base, "/api/business-context/graph", { id: 3 })).json();
   assert.ok(!afterUnlink.edges.some(({ source, target, kind }) => source === `risk:${risk.id}` &&

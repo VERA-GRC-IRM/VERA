@@ -21,7 +21,8 @@ test("period controls refresh dashboard scope without changing personal commitme
   await periodGroup.getByLabel("Trimestre").selectOption("Q3");
   await expect.poll(() => queries.some((query) => query.includes("period=quarter") && query.includes("quarter=Q3"))).toBe(true);
 
-  await page.getByRole("tab", { name: "Mis compromisos" }).click();
+  await page.getByRole("tab", { name: "Asignado a ti" }).click();
+  await expect(page.getByRole("heading", { name: "Asignado a ti" })).toBeVisible();
   await expect(page.getByText("No tienes compromisos abiertos asignados en este momento.")).toBeVisible();
   await page.getByRole("tab", { name: "Panorama" }).click();
   await periodGroup.getByLabel("Periodo").selectOption("all");
@@ -37,6 +38,8 @@ test("director sees portfolio indicators and analysis without decision shortcuts
   for (const label of ["PROPUESTAS ABIERTAS", "AUDITORÍAS EN CURSO", "RIESGO ALTO", "HALLAZGOS ABIERTOS"]) {
     await expect(page.getByText(label, { exact: true })).toBeVisible();
   }
+  await expect(page.locator(".kpi-card")).toHaveCount(4);
+  await expect(page.getByText("REGISTROS VISIBLES", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("tablist", { name: "Secciones del panel" }).getByRole("tab")).toHaveCount(4);
   await page.getByRole("tab", { name: "Estado y riesgo" }).click();
   await expect(page.getByRole("heading", { name: "Registros por estado" })).toBeVisible();

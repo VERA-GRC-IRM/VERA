@@ -787,7 +787,7 @@
 .dashboard-period-controls input { max-width: 92px; }
 .dashboard-period-controls :is(select, input):focus-visible { outline: 2px solid var(--vera-accent); outline-offset: 2px; }
 .dashboard-period-caption { margin: -5px 0 14px; color: var(--vera-text-muted); font-size: 12px; }
-.role-dashboard .kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.role-dashboard .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .role-dashboard .kpi-card {
   position: relative;
   display: flex;
@@ -802,7 +802,7 @@
   background: var(--vera-surface);
   box-shadow: none;
 }
-.role-dashboard .kpi-card:nth-child(2), .role-dashboard .kpi-card:nth-child(5) { border-top-color: var(--vera-warning); }
+.role-dashboard .kpi-card:nth-child(2) { border-top-color: var(--vera-warning); }
 .role-dashboard .kpi-card:nth-child(3) { border-top-color: var(--vera-success); }
 .role-dashboard .kpi-card:nth-child(4) { border-top-color: var(--vera-danger); }
 .role-dashboard .kpi-label { margin: 0 0 15px; color: var(--vera-text-muted); font-size: 11px; line-height: 1.35; letter-spacing: .06em; }
@@ -893,9 +893,8 @@
 @media (max-width: 1300px) {
   .role-dashboard .dashboard-action-section { grid-template-columns: 1fr; }
   .role-dashboard .dashboard-quick-actions { justify-content: flex-start; }
-  .role-dashboard .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .role-dashboard .kpi-card { grid-column: span 2; }
-  .role-dashboard .kpi-card:nth-child(n+4) { grid-column: span 3; }
+  .role-dashboard .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .role-dashboard .kpi-card { grid-column: auto; }
 }
 
 @media (max-width: 1120px) {
@@ -910,8 +909,7 @@
 
 @media (max-width: 850px) {
   .role-dashboard .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .role-dashboard .kpi-card, .role-dashboard .kpi-card:nth-child(n+4) { grid-column: auto; }
-  .role-dashboard .kpi-card:first-child { grid-column: 1 / -1; }
+  .role-dashboard .kpi-card { grid-column: auto; }
 }
 
 @media (max-width: 750px) {
