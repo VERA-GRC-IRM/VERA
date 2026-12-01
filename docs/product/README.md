@@ -8,7 +8,7 @@ La [guía de integraciones Microsoft](microsoft-integrations.md) reúne Excel, P
 
 | Función | Disponible ahora | Alcance y límite |
 | --- | --- | --- |
-| [Navegación y actividad reciente](navigation-and-activity.md) | Selector de apariencia en barra superior, panel con pestañas accesibles y Bitácora de siete días | La ventana de siete días solo limita la vista; el historial formal no se elimina. |
+| [Navegación y actividad reciente](navigation-and-activity.md) | Selector de apariencia en barra superior, panel con pestañas accesibles y actividad temporal con retención de siete días | La purga aplica al almacén temporal en memoria; los registros formales de auditoría conservan su política. |
 | [Búsqueda de registros](universal-search.md) | Barra superior y resultados autorizados | Expedientes, evidencias, mapa del negocio, personas visibles, conversaciones propias y texto de evidencias ya indexadas en lotes. |
 | [Enlaces de trabajo](shareable-links.md) | Acciones de enlace en registros y vistas compatibles | El enlace no concede permisos; los filtros escritos quedan visibles en la URL. |
 | [Tu espacio](personal-workspace.md) | Favoritos, vistas guardadas y secciones recientes; sincronización entre dispositivos preparada | La sincronización requiere migración y banderas aún no activadas en producción. |

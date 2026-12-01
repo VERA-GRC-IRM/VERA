@@ -118,7 +118,7 @@ function Dashboard() {
             <>
               <div className="dashboard-page-nav" role="tablist" aria-label="Secciones del panel">
                 {[
-                  ["overview", "Panorama"], ["commitments", "Mis compromisos"],
+                  ["overview", "Panorama"], ["commitments", "Asignado a ti"],
                   ["analysis", "Estado y riesgo"], ["priorities", "Por atender"]
                 ].map(([id, label]) => <button key={id} id={`dashboard-tab-${id}`} type="button" role="tab"
                   aria-selected={activeDashboardTab === id} aria-controls={`dashboard-panel-${id}`} tabIndex={activeDashboardTab === id ? 0 : -1}
@@ -183,7 +183,7 @@ function Dashboard() {
 
               <section id="dashboard-panel-commitments" role="tabpanel" aria-labelledby="dashboard-tab-commitments" hidden={activeDashboardTab !== "commitments"} className="dashboard-panel dashboard-commitments" data-tour="dashboard-commitments">
                 <div className="dashboard-panel-heading">
-                  <div><span className="eyebrow">SEGUIMIENTO</span><h2 id="dashboard-commitments-title">Mis compromisos</h2></div>
+                  <div><span className="eyebrow">SEGUIMIENTO</span><h2 id="dashboard-commitments-title">Asignado a ti</h2></div>
                   <Link to="/notificaciones">Abrir Pendientes <ArrowRight size={15} aria-hidden="true" /></Link>
                 </div>
                 {actionsLoading ? <p className="dashboard-commitment-state" role="status">Consultando compromisos registrados…</p>

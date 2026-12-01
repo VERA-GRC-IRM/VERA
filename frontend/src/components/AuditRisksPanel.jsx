@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { RISK_CONTROL_MANAGE_ROLES } from "../constants/planning";
+import { AUDIT_RISK_MANAGE_ROLES } from "../constants/planning";
 import {
   createAuditRisk,
   evaluateAuditRisk,
@@ -19,7 +19,7 @@ const levelFor = (score) => score <= 2 ? "Bajo" : score <= 4 ? "Medio" : "Alto";
 
 function AuditRisksPanel({ auditId, onChanged }) {
   const user = JSON.parse(localStorage.getItem("user") || "null");
-  const canManage = RISK_CONTROL_MANAGE_ROLES.includes(user?.role) || user?.role === "AUDITOR";
+  const canManage = AUDIT_RISK_MANAGE_ROLES.includes(user?.role);
   const [risks, setRisks] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [owners, setOwners] = useState([]);

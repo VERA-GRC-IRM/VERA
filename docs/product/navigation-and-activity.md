@@ -3,14 +3,14 @@
 ## Cambios de interfaz
 
 - El selector de apariencia queda en la barra superior junto a la búsqueda.
-- El Panel de Portafolio presenta Panorama, Mis compromisos, Estado y riesgo, y Por atender como pestañas accesibles por teclado.
+- El Panel de Portafolio presenta Panorama, Asignado a ti, Estado y riesgo, y Por atender como pestañas accesibles por teclado.
 - El panel ya no repite accesos rápidos ni el KPI de registros visibles.
 - Planificación se presenta a Super Admin, Director, Gerente y Jefatura. Auditor conserva la consulta de las auditorías asignadas desde Auditorías activas.
 - La entrada «Mi rol y solicitudes» deja de formar parte de la navegación; los enlaces antiguos regresan al Panel de Portafolio.
 
 ## Bitácora y conservación
 
-La pantalla Bitácora y su endpoint de actividad reciente muestran únicamente eventos de los últimos siete días. Es un límite de consulta y presentación: no borra eventos, no purga registros de auditoría formales y no cambia su retención en almacenamiento. El registro administrativo completo conserva sus propios permisos y filtros.
+En modo `memory`, los registros temporales de actividad se eliminan cuando superan siete días. La purga se ejecuta al registrar o consultar actividad y, automáticamente, cada minuto mientras el backend está activo; se conserva el límite de 1,000 eventos. En modo Supabase, los registros formales de `vera_audit_events` no se eliminan con esta política. La pantalla Bitácora y su endpoint de actividad reciente limitan su consulta a los últimos siete días, sin cambiar la retención del historial formal. Los logs de salida del proceso siguen la política de su entorno de ejecución.
 
 La lista reciente permite filtrar por persona y tipo de evento. Los filtros no cambian el historial almacenado ni el alcance de datos que autoriza el servidor.
 

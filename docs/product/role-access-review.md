@@ -6,6 +6,21 @@ Esta matriz describe las reglas que están en el código del servidor y las rest
 
 Fuentes principales: `backend/config/roles.js`, `backend/routes/*.js`, servicios de transición y alcance de registros, `frontend/src/constants/roles.js`, `frontend/src/App.jsx` y `frontend/src/components/Sidebar.jsx`.
 
+## Módulos disponibles por rol
+
+La tabla describe la navegación lateral y las restricciones de ruta configuradas en la interfaz para sesiones normales. No sustituye la autorización del API ni concede acceso a todos los registros del módulo.
+
+| Módulos/rutas | SUPER_ADMIN | DIRECTOR | GERENTE | JEFATURA | AUDITOR |
+| --- | --- | --- | --- | --- | --- |
+| Navegación lateral: Panel de Portafolio, Mapa del negocio, Trimestres, Auditorías activas, Pendientes, Bitácora, Asistente y Sin conexión | Sí | Sí | Sí | Sí | Sí |
+| Rutas autenticadas: búsqueda de auditorías, Riesgos, Biblioteca de riesgos, Controles y Evidencias | Sí | Sí | Sí | Sí | Sí |
+| Planificación | Sí | Sí | Sí | Sí | No |
+| Usuarios | Sí | Sí (consulta) | No | No | No |
+| Métodos de riesgo y Calidad de IA | Sí | No | No | No | No |
+| Centro de trabajos | Condicionado | Condicionado | Condicionado | Condicionado | Condicionado |
+
+El Centro de trabajos requiere que `VITE_VERA_JOBS_ENABLED` esté activo y no aparece durante un recorrido de rol. Las rutas autenticadas de Riesgos, Biblioteca de riesgos, Controles y Evidencias requieren sesión, aunque no figuren como destinos laterales. El rol y el alcance del expediente siguen determinando qué datos y operaciones permite cada API. El recorrido de rol de Super Admin es de solo lectura y no representa una sesión privilegiada del rol seleccionado.
+
 ## Capacidades del servidor
 
 | Capacidad | SUPER_ADMIN | DIRECTOR | GERENTE | JEFATURA | AUDITOR |
@@ -17,8 +32,9 @@ Fuentes principales: `backend/config/roles.js`, `backend/routes/*.js`, servicios
 | Aprobar, rechazar, iniciar, cerrar o editar auditoría activa | Sí | No | Sí | No | No |
 | Eliminar propuesta abierta | Sí | No | Sí | No | No |
 | Avanzar paso a paso el flujo de una auditoría | Sí | No | Sí | No | Sí, si está asignado como responsable |
-| Crear, editar, evaluar o responder a riesgos | Sí | No | Sí | No | No |
-| Crear o evaluar controles | Sí | No | Sí | No | Sí |
+| Administrar riesgos del registro (crear, editar, evaluar o responder) | Sí | No | Sí | No | No |
+| Crear, editar, vincular, desvincular o evaluar riesgos dentro de una auditoría asignada | Sí | No | Sí | No | Sí, solo responsable |
+| Crear o evaluar controles | Sí | No | Sí | No | Sí, sobre riesgos propios/asignados |
 | Editar controles | Sí | No | Sí | No | No |
 | Crear/cerrar hallazgos | Sí | No | Sí | No | Sí |
 | Revisar cierre de hallazgos | Sí | No | Sí | No | No |
@@ -34,6 +50,7 @@ Fuentes principales: `backend/config/roles.js`, `backend/routes/*.js`, servicios
 - Las rutas de módulos autenticados son accesibles a los roles existentes salvo las restricciones específicas arriba indicadas; el servidor filtra por ámbito y relación del registro.
 - Auditor solo consulta propuestas/auditorías que tiene asignadas como responsable. Esa restricción está en el controlador y servicio, no solo en la navegación.
 - Auditor responsable puede avanzar el flujo de trabajo de su auditoría en curso; no puede aprobar/rechazar propuestas, iniciarlas ni cerrarlas.
+- Auditor responsable puede gestionar riesgos únicamente dentro de su auditoría asignada; no puede administrar el registro general de riesgos ni proponer respuestas.
 - Director puede consultar usuarios, pero está excluido de las operaciones de modificación de registros incluidas en `RECORD_CREATE_ROLES` y `RISK_CONTROL_MANAGE_ROLES`.
 - Los recorridos de rol iniciados por Super Admin usan una cuenta dedicada y son de solo lectura. No equivalen a impersonar una sesión privilegiada.
 - La interfaz no se considera una barrera de autorización. Las pruebas del backend siguen siendo necesarias aunque una opción no aparezca en el menú.

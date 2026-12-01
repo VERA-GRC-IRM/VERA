@@ -5,7 +5,7 @@ const jwt = require("jsonwebtoken");
 process.env.JWT_SECRET ||= "audit-log-integration-test-secret-32-characters";
 
 const app = require("../server");
-const { logActivity } = require("../services/auditLogger");
+const { logActivity, query } = require("../services/auditLogger");
 const { startTestServer } = require("./helpers/testServer");
 
 const tokenFor = (id) => jwt.sign({ id }, process.env.JWT_SECRET);
@@ -60,4 +60,20 @@ test("recent audit activity is available to authenticated users and links visibl
   assert.equal(auditorResponse.status, 200);
   const { entries: auditorEntries } = await auditorResponse.json();
   assert.equal(auditorEntries.some((item) => item.id === entry.id), false);
+});
+
+test("temporary in-memory activity older than seven days is purged", () => {
+  const marker = `retention-${Date.now()}`;
+  const entry = logActivity({
+    actor: { id: 3, username: marker, role: "GERENTE" },
+    action: "TEST_ACTIVITY_RETENTION"
+  });
+
+  const actualNow = Date.now;
+  try {
+    Date.now = () => Date.parse(entry.date) + 7 * 24 * 60 * 60 * 1000 + 1;
+    assert.equal(query({ action: "TEST_ACTIVITY_RETENTION", actor: marker }).length, 0);
+  } finally {
+    Date.now = actualNow;
+  }
 });

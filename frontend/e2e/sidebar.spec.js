@@ -1,6 +1,47 @@
 import { test, expect } from "@playwright/test";
 import { stubDashboard, useSession } from "./fixtures.js";
 
+const roleModuleAccess = [
+  { role: "SUPER_ADMIN", id: 1, planning: true, users: true, aiQuality: true },
+  { role: "DIRECTOR", id: 2, planning: true, users: true, aiQuality: false },
+  { role: "GERENTE", id: 3, planning: true, users: false, aiQuality: false },
+  { role: "JEFATURA", id: 4, planning: true, users: false, aiQuality: false },
+  { role: "AUDITOR", id: 5, planning: false, users: false, aiQuality: false }
+];
+
+for (const access of roleModuleAccess) {
+  test(`módulos restringidos coinciden con la matriz de ${access.role}`, async ({ page }) => {
+    await useSession(page, access.role, access.id);
+    await stubDashboard(page, access.role);
+    await page.goto("/dashboard");
+
+    const navigation = page.getByRole("navigation", { name: "Módulos principales" });
+    for (const moduleName of [
+      "Panel de Portafolio", "Mapa del negocio", "Trimestres", "Auditorías activas",
+      "Pendientes", "Bitácora", "Asistente de IA", "Sin conexión"
+    ]) {
+      await expect(navigation.getByRole("button", { name: moduleName })).toHaveCount(1);
+    }
+    await expect(navigation.getByRole("button", { name: "Planificación" }))
+      .toHaveCount(access.planning ? 1 : 0);
+    await expect(navigation.getByRole("button", { name: "Usuarios" }))
+      .toHaveCount(access.users ? 1 : 0);
+    await expect(navigation.getByRole("button", { name: "Calidad de IA" }))
+      .toHaveCount(access.aiQuality ? 1 : 0);
+
+    const restrictedPaths = [
+      !access.planning && "/planificacion",
+      !access.users && "/usuarios",
+      !access.aiQuality && "/calidad-ia",
+      access.role !== "SUPER_ADMIN" && "/metodos-riesgo"
+    ].filter(Boolean);
+    for (const path of restrictedPaths) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/dashboard$/);
+    }
+  });
+}
+
 test("sidebar renders each permitted destination once without duplicate React keys", async ({ page }) => {
   await useSession(page, "DIRECTOR", 2);
   await stubDashboard(page, "DIRECTOR");
