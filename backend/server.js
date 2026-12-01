@@ -26,6 +26,7 @@ const searchRoutes = require("./routes/searchRoutes");
 const workspaceRoutes = require("./routes/workspaceRoutes");
 const jobRoutes = require("./routes/jobRoutes");
 const liveRoutes = require("./routes/liveRoutes");
+const tutorialRoutes = require("./routes/tutorialRoutes");
 
 const app = express();
 
@@ -62,6 +63,7 @@ app.use("/api/business-context", businessContextRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/workspace", workspaceRoutes);
 app.use("/api/jobs", jobRoutes);
+app.use("/api/tutorial", tutorialRoutes);
 app.use("/api/push", (req, res, next) => {
   if (process.env.VERA_PUSH_ENABLED !== "true") {
     return res.status(404).json({ message: "Avisos push no disponibles." });

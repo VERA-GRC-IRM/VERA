@@ -306,7 +306,7 @@ function Planificacion() {
               <p>Propón auditorías y da seguimiento a su aprobación.</p>
             </div>
             {canCreate && (
-              <button className="primary-action" type="button" onClick={openCreate}>
+              <button className="primary-action" type="button" onClick={openCreate} data-tour="proposal-create-button">
                 <Plus size={18} aria-hidden="true" />
                 Nueva propuesta
               </button>
@@ -571,7 +571,7 @@ function Planificacion() {
 
           {isModalOpen && (
             <div className="modal-backdrop">
-              <form className="proposal-modal" onSubmit={handleSubmit}>
+              <form className="proposal-modal" onSubmit={handleSubmit} data-tour="proposal-form">
                 <div className="modal-header">
                   <div>
                     <span className="eyebrow">{editingId ? `EDITAR ${editingId}` : "NUEVA AUDITORÍA"}</span>

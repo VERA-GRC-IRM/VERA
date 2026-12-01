@@ -205,6 +205,42 @@ function Sidebar({ active }) {
                 <span>{label}</span>
               </button>)}
             </section>)}
+            {!user?.roleTour && (
+              <section
+                className="nav-group"
+                aria-label="Ayuda y tutorial"
+              >
+                <h3 className="nav-group-title">
+                  Ayuda y tutorial
+                </h3>
+
+                <button
+                  type="button"
+                  className="nav-item"
+                  onClick={() => {
+                    window.dispatchEvent(
+                      new Event("vera:open-guided-tour")
+                    );
+
+                    setMobileOpen(false);
+                  }}
+                  aria-label="Volver a ver el tutorial de VERA"
+                  title={
+                    collapsed && !isMobile
+                      ? "Volver a ver el tutorial"
+                      : undefined
+                  }
+                >
+                  <BookOpen
+                    size={ICON_SIZE}
+                    strokeWidth={ICON_STROKE}
+                    aria-hidden="true"
+                  />
+
+                  <span>Volver a ver el tutorial</span>
+                </button>
+              </section>
+            )}
           </nav>
           {previewRoles.length > 0 && <div className="role-preview-launcher">
             <strong>RECORRER EXPERIENCIA DE OTRO ROL</strong>

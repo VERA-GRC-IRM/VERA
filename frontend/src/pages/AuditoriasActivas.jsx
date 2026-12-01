@@ -559,7 +559,7 @@ function AuditoriasActivas() {
             )}
           </section>
 
-          <div className="planning-section-heading active-list-heading">
+          <div className="planning-section-heading active-list-heading" data-tour="active-audit-list">
             <div><span className="eyebrow">SEGUIMIENTO</span><h2>En curso</h2></div>
             <span>{activeAudits.length} activas</span>
           </div>
@@ -606,7 +606,7 @@ function AuditoriasActivas() {
             </div>
           )}
 
-          <div className="planning-section-heading active-list-heading">
+          <div className="planning-section-heading active-list-heading" data-tour="approved-audit-list">
             <div><span className="eyebrow">LISTAS PARA EJECUCIÓN</span><h2>Aprobadas pendientes de inicio</h2></div>
             <span>{approvedAudits.length} aprobadas</span>
           </div>
@@ -651,7 +651,7 @@ function AuditoriasActivas() {
                       <button type="button" className="secondary-action" onClick={() => setAssistantFocus({ type: "audit", id: selectedAudit.id, title: selectedAudit.title })}><Bot size={15} aria-hidden="true" /> Analizar con IA</button>
                       <button type="button" className="secondary-action" onClick={() => navigate(`/auditorias-activas/${encodeURIComponent(selectedAudit.id)}/comite`)}><FileText size={15} aria-hidden="true" /> Ficha para comité</button>
                     </div>
-                    <div className="governance-progress">
+                    <div className="governance-progress" data-tour="audit-tabs">
                       <span>PROGRESO GENERAL</span>
                       <strong>{currentProgress}%</strong>
                     </div>
@@ -659,7 +659,7 @@ function AuditoriasActivas() {
                 </header>
 
                 <div className="governance-body">
-                  <aside className="governance-sidebar">
+                  <aside className="governance-sidebar" data-tour="audit-workflow">
                     <span className="eyebrow">FLUJO DE GOBIERNO</span>
                     {governanceSteps.map(({ id, label, icon: Icon, locked }, index) => (
                       <button
@@ -720,8 +720,8 @@ function AuditoriasActivas() {
                       ))}
                     </nav>
 
-                    <div className="governance-panel">
-                      {activeStep === "report" && currentContext && <section aria-label="Reporte de auditoría">
+                    <div className="governance-panel" data-tour="audit-records">
+                      {activeStep === "report" && currentContext && <section aria-label="Reporte de auditoría" data-tour="audit-report">
                         <h3>Reporte del expediente</h3>
                         <p>{currentContext.audit.title} · {currentContext.audit.status} · {currentContext.audit.area}</p>
                         <p>{linkedRisks.length} riesgos · {linkedControls.length} controles · {linkedFindings.length} hallazgos · {linkedEvidence.length} evidencias vinculadas.</p>
