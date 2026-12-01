@@ -14,7 +14,7 @@ test("period controls refresh real dashboard scope without changing personal com
   });
   await page.route("**/api/actions", (route) => route.fulfill({ json: { actions: [] } }));
   await page.goto("/dashboard");
-  await expect(page.getByText("REGISTROS VISIBLES", { exact: true })).toBeVisible();
+  await expect(page.getByText("REGISTROS VISIBLES", { exact: true })).toHaveCount(0);
   await page.getByRole("group", { name: "Periodo de indicadores" }).getByLabel("Periodo").selectOption("quarter");
   await page.getByRole("group", { name: "Periodo de indicadores" }).getByLabel("Trimestre").selectOption("Q3");
   await expect.poll(() => queries.some((query) => query.includes("period=quarter") && query.includes("quarter=Q3"))).toBe(true);
@@ -29,7 +29,8 @@ test("director sees dashboard metrics and charts without decision actions", asyn
   await page.goto("/dashboard");
 
   await expect(page.getByRole("heading", { name: "Consulta del portafolio" })).toBeVisible();
-  await expect(page.getByText("REGISTROS VISIBLES", { exact: true })).toBeVisible();
+  await expect(page.getByText("REGISTROS VISIBLES", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Asignado a ti" })).toBeVisible();
   await expect(page.getByText("HALLAZGOS ABIERTOS", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Registros por estado" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Matriz probabilidad × impacto" })).toBeVisible();

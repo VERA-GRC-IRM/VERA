@@ -52,6 +52,7 @@ test("HU-07: dashboard data is authenticated and scoped according to the user's 
   assert.equal(auditorDashboard.permissions.canCreate, false);
   assert.equal(auditorDashboard.permissions.canApprove, false);
   assert.equal(auditorDashboard.metrics.total, 1);
+  assert.equal(auditorDashboard.metrics.pending, 0);
   assert.equal(auditorDashboard.metrics.active, 1);
   assert.equal(auditorDashboard.riskMatrix.flat().reduce((sum, cell) => sum + cell.count, 0), 1);
 

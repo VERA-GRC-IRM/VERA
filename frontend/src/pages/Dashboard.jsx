@@ -118,7 +118,7 @@ function Dashboard() {
             <>
               <nav className="dashboard-page-nav" aria-label="Secciones del panel">
                 <a href="#portfolio-summary">Panorama</a>
-                <a href="#portfolio-commitments">Compromisos</a>
+                <a href="#portfolio-commitments">Asignado a ti</a>
                 <a href="#portfolio-analysis">Estado y riesgo</a>
                 <a href="#portfolio-priorities">Por atender</a>
               </nav>
@@ -151,10 +151,6 @@ function Dashboard() {
                 </div>
                 <p className="dashboard-period-caption">Indicadores, estados, matriz y prioridades del periodo seleccionado. Los compromisos personales conservan su propio calendario.</p>
                 <div className="kpi-grid">
-                  <article className="kpi-card">
-                    <span className="kpi-label">REGISTROS VISIBLES</span>
-                    <div className="kpi-row"><div><strong>{metrics.total}</strong><p>{summary.scopeLabel}</p></div></div>
-                  </article>
                   <article className="kpi-card">
                     <span className="kpi-label">{summary.permissions.canApprove ? "PENDIENTES DE DECISIÓN" : "PROPUESTAS ABIERTAS"}</span>
                     <div className="kpi-row"><div><strong>{metrics.pending}</strong><p>Propuestas abiertas</p></div></div>
@@ -189,7 +185,7 @@ function Dashboard() {
 
               <section id="portfolio-commitments" className="dashboard-panel dashboard-commitments" aria-labelledby="dashboard-commitments-title">
                 <div className="dashboard-panel-heading">
-                  <div><span className="eyebrow">SEGUIMIENTO HUMANO</span><h2 id="dashboard-commitments-title">Compromisos del portafolio</h2></div>
+                  <div><span className="eyebrow">SEGUIMIENTO HUMANO</span><h2 id="dashboard-commitments-title">Asignado a ti</h2></div>
                   <Link to="/notificaciones">Abrir Pendientes <ArrowRight size={15} aria-hidden="true" /></Link>
                 </div>
                 {actionsLoading ? <p className="dashboard-commitment-state" role="status">Consultando compromisos registrados…</p>
