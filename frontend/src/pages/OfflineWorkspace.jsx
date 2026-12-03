@@ -432,24 +432,30 @@ function OfflineWorkspace() {
         <header className="dashboard-header"><div>
           <span className="eyebrow">TRABAJO SIN CONEXIÓN</span>
           <h1>Sin conexión</h1>
-          <p>Consulta copias vigentes y prepara borradores en este dispositivo.</p>
+          <p>Prepara en línea lo que necesitarás; después podrás consultarlo desde este dispositivo.</p>
         </div></header>
+
+        <ol className="offline-how-to" aria-label="Cómo usar el modo sin conexión">
+          <li><strong>Prepara.</strong> Crea o desbloquea tu espacio local.</li>
+          <li><strong>Guarda.</strong> Con internet, elige las secciones que necesitarás.</li>
+          <li><strong>Consulta.</strong> Sin internet, vuelve aquí y desbloquéalo.</li>
+        </ol>
 
         {user.roleTour ? <p role="status">El recorrido de otro rol es solo de lectura en línea. Vuelve a tu cuenta para crear un espacio local.</p>
           : <div className="offline-vault-card">
             {exists === null && !error ? <p role="status">Revisando este dispositivo…</p> : null}
             {error && <p className="planning-message error" role="alert">{error}</p>}
             {open ? <>
-              <h2>Espacio desbloqueado</h2>
-              <p>Elige qué guardar. Las copias caducan en 24 horas; los borradores no se envían hasta recuperar conexión.</p>
+              <h2>Prepara tu copia local</h2>
+              <p>Elige las secciones que necesitarás y guárdalas antes de quedarte sin internet. Las copias duran 24 horas.</p>
               <section className="offline-readiness" aria-labelledby="offline-readiness-title">
                 <div className="offline-readiness-heading">
-                  <h3 id="offline-readiness-title">Estado de este dispositivo</h3>
-                  <span>{online ? "Red detectada por el dispositivo" : "Sin red detectada"}</span>
+                  <h3 id="offline-readiness-title">Estado de la copia</h3>
+                  <span>{online ? "Con internet" : "Sin internet"}</span>
                 </div>
                 <div className="offline-readiness-grid">
                   <p><strong>{readySections.length}</strong><span>Secciones vigentes</span></p>
-                  <p><strong>{savedSections.length - readySections.length}</strong><span>Copias caducadas</span></p>
+                  <p><strong>{savedSections.length - readySections.length}</strong><span>Copias vencidas</span></p>
                   <p><strong>{pendingDrafts}</strong><span>Trabajos pendientes de envío</span></p>
                   <p><strong>{reviewDrafts}</strong><span>Trabajos que requieren revisión</span></p>
                 </div>
@@ -459,8 +465,10 @@ function OfflineWorkspace() {
                 {drafts.length > 0 && <a className="offline-queue-link" href="#offline-work-queue">Ver trabajo local guardado</a>}
                 {readySections.length > 0 && <p className="offline-readiness-hint">Copia más reciente: {new Date(Math.max(
                   ...readySections.map((item) => Date.parse(item.savedAt))
-                )).toLocaleString("es-MX")}. Revisa la fecha antes de usar cada copia.</p>}
-                <div className="offline-storage-status">
+                )).toLocaleString("es-MX")}.</p>}
+                <details className="offline-advanced-section offline-storage-details">
+                  <summary>Respaldo y almacenamiento</summary>
+                  <div className="offline-storage-status">
                   <strong>Conservación en este navegador</strong>
                   <p>{!storageStatus ? "Consultando almacenamiento…" : storageStatus.available
                     ? `Uso estimado de este sitio: ${typeof storageStatus.usage === "number" ? `${(storageStatus.usage / 1048576).toFixed(1)} MiB` : "no disponible"}${typeof storageStatus.quota === "number" ? ` de ${(storageStatus.quota / 1048576).toFixed(0)} MiB informados por el navegador` : ""}. Conservación reforzada: ${storageStatus.persistent ? "concedida" : "no concedida"}.`
@@ -480,11 +488,14 @@ function OfflineWorkspace() {
                     {confirmCleanup && <button type="button" className="secondary-action" disabled={busy} onClick={() => setConfirmCleanup(false)}>Cancelar</button>}
                   </div>}
                   {cleanupMessage && <p role="status">{cleanupMessage}</p>}
-                </div>
+                  </div>
+                </details>
               </section>
-              <section className="offline-local-search" aria-labelledby="offline-local-search-title">
+              <details className="offline-advanced-section">
+                <summary>Buscar en copias guardadas</summary>
+                <section className="offline-local-search" aria-labelledby="offline-local-search-title">
                 <h3 id="offline-local-search-title">Buscar en copias vigentes</h3>
-                <p>Busca solo en las secciones guardadas y vigentes de este dispositivo.</p>
+                <p>Solo busca en las copias vigentes de este dispositivo.</p>
                 <div className="offline-local-search-fields">
                   <label>Buscar registro<input type="search" value={searchTerm} maxLength={120}
                     onChange={(event) => setSearchTerm(event.target.value)} placeholder="Nombre, folio, área o estado" /></label>
@@ -502,11 +513,12 @@ function OfflineWorkspace() {
                     <Link to={result.link}>Abrir sección</Link>
                   </li>)}</ul>}
                 </div>}
-              </section>
+                </section>
+              </details>
               <fieldset className="offline-snapshot-options">
-                <legend>Secciones para consultar sin conexión</legend>
+                <legend>1. Elige qué secciones guardar</legend>
                 <div className="offline-preparation-packs" role="group" aria-label="Selección rápida de secciones">
-                  <p>Elige secciones. VERA comprobará tus permisos al guardarlas.</p>
+                  <p>Elige una sugerencia o personaliza la selección. VERA guardará solo lo que tienes permiso de consultar.</p>
                   <div>{PREPARATION_PACKS.map((pack) => <button key={pack.id} type="button"
                     className="secondary-action" disabled={busy}
                     onClick={() => setSelected(pack.sections)}>{pack.label}</button>)}
@@ -527,9 +539,10 @@ function OfflineWorkspace() {
                   </div>;
                 })}
               </fieldset>
+              <p className="offline-save-hint"><strong>2. Guarda la selección con conexión.</strong> Después podrás consultar estas copias durante 24 horas.</p>
               <div className="offline-vault-actions">
                 <button type="button" className="primary-action" onClick={() => capture()} disabled={busy || !selected.length || !online}>
-                  {busy ? "Actualizando copia…" : "Actualizar secciones elegidas"}
+                  {busy ? "Guardando copia…" : "Guardar secciones en este dispositivo"}
                 </button>
                 {Object.keys(snapshots).length > 0 && <button type="button" className="secondary-action"
                   onClick={() => capture(Object.keys(snapshots))} disabled={busy || !online}>
@@ -544,9 +557,11 @@ function OfflineWorkspace() {
                     ? `guardado${result.count === null ? "" : ` (${result.count} registros)`}` : `${result.message}${result.retained ? " (la copia anterior permanece)" : ""}`}
                 </li>)}</ul>
               </div>}
+              <details className="offline-advanced-section">
+                <summary>Archivos para consultar sin internet</summary>
               <section className="offline-evidence-reading" aria-labelledby="offline-evidence-reading-title">
                 <h3 id="offline-evidence-reading-title">Archivos para consulta sin red</h3>
-                <p>Guarda explícitamente hasta dos archivos autorizados de Evidencias. Quedan cifrados en este dispositivo y se pueden descargar mientras la copia de Evidencias esté vigente. Las referencias externas no se guardan.</p>
+                <p>Guarda hasta dos archivos de Evidencias. Se cifran en este dispositivo; las referencias externas no se guardan.</p>
                 {snapshots.evidence && checkedAt - Date.parse(snapshots.evidence.savedAt) <= SNAPSHOT_TTL_MS
                   ? <ul>{snapshots.evidence.data.evidence.filter((item) => item.file).map((item) => {
                     const saved = savedEvidenceFiles.find((file) => String(file.id) === String(item.id));
@@ -556,10 +571,13 @@ function OfflineWorkspace() {
                         : <button type="button" className="secondary-action" disabled={busy || !online} onClick={() => saveEvidenceForOffline(item.id)}>Guardar archivo autorizado</button>}</div></li>;
                   })}</ul>
                   : <p role="status">Actualiza la sección Evidencias con conexión antes de elegir archivos.</p>}
-                <small>{savedEvidenceFiles.length} de 2 archivos guardados; máximo 6 MiB en conjunto. Al revalidar Evidencias, los archivos retirados o cambiados se eliminan de la copia.</small>
+                <small>{savedEvidenceFiles.length} de 2 archivos guardados; máximo 6 MiB en conjunto.</small>
               </section>
+              </details>
+              <details className="offline-advanced-section offline-drafts-details" open={drafts.length > 0}>
+                <summary>Borradores y trabajo pendiente ({drafts.length})</summary>
               <div className="offline-drafts">
-                <h3>Borradores de trabajo</h3>
+                <h3>Preparar trabajo local</h3>
                 <p>Quedan solo en este dispositivo hasta que los uses o los borres. No son cambios enviados ni aprobados.</p>
                 <form className="offline-vault-form" onSubmit={submitDraft}>
                   <label>Tipo de borrador<select value={draftType} onChange={(event) => setDraftType(event.target.value)}>
@@ -710,33 +728,40 @@ function OfflineWorkspace() {
                 </li>)}</ul>}
                 </section>}
               </div>
+              </details>
             </> : exists !== null && <>
-              <h2>{exists ? "Desbloquear copia local" : "Habilitar copia local"}</h2>
+              <h2>{exists ? "Desbloquea tu espacio local" : "Prepara tu espacio local"}</h2>
               <p>{exists ? "Introduce la frase que elegiste para este dispositivo." :
-                "Elige una frase exclusiva para esta copia. No se envía a VERA y no podremos recuperarla."}</p>
+                "Crea una frase de al menos 15 caracteres. Se guarda solo aquí y VERA no puede recuperarla."}</p>
               <form onSubmit={submit} className="offline-vault-form">
-                <label>Frase local<input type="password" autoComplete="off" value={phrase}
+                <label>Frase de desbloqueo<input type="password" autoComplete="off" value={phrase}
                   onChange={(event) => setPhrase(event.target.value)} minLength={exists ? undefined : 15} required /></label>
-                {!exists && <label>Repetir frase local<input type="password" autoComplete="off" value={confirmation}
+                {!exists && <label>Repite la frase<input type="password" autoComplete="off" value={confirmation}
                   onChange={(event) => setConfirmation(event.target.value)} minLength={15} required /></label>}
-                <button className="primary-action" type="submit" disabled={busy}>{exists ? "Desbloquear" : "Crear espacio"}</button>
+                <button className="primary-action" type="submit" disabled={busy}>{busy ? "Preparando…" : exists ? "Desbloquear" : "Crear espacio local"}</button>
               </form>
-              {!exists && <form onSubmit={restoreBackup} className="offline-vault-form offline-backup-restore">
+              {!exists && <details className="offline-advanced-section offline-backup-details">
+                <summary>Restaurar una copia guardada</summary>
+                <form onSubmit={restoreBackup} className="offline-vault-form offline-backup-restore">
                 <h3>Restaurar una copia cifrada</h3>
-                <p>Usa un archivo descargado para esta misma cuenta y dirección de VERA. No reemplaza una copia existente ni recupera datos ya enviados al servidor.</p>
+                <p>Usa el archivo y la frase de la copia anterior en este dispositivo.</p>
                 <label>Archivo de copia<input type="file" accept=".json,application/json"
                   onChange={(event) => setBackupFile(event.target.files?.[0] || null)} required /></label>
                 <label>Frase local original<input type="password" autoComplete="off" value={restorePhrase}
                   onChange={(event) => setRestorePhrase(event.target.value)} minLength={15} required /></label>
                 <button className="secondary-action" type="submit" disabled={busy || !backupFile}>Restaurar copia</button>
-              </form>}
+                </form>
+              </details>}
             </>}
-            {exists && <div className="offline-vault-delete">
+            {exists && <details className="offline-advanced-section offline-delete-details">
+              <summary>Eliminar espacio local</summary>
+              <div className="offline-vault-delete">
               <button type="button" className="secondary-action" disabled={busy} onClick={remove}>
                 {confirmDelete ? "Confirmar borrado de esta copia" : "Borrar copia de este dispositivo"}
               </button>
               {confirmDelete && <button type="button" className="secondary-action" onClick={() => setConfirmDelete(false)}>Cancelar</button>}
-            </div>}
+              </div>
+            </details>}
           </div>}
       </section>
     </main>
