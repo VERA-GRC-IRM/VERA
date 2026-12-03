@@ -8,18 +8,28 @@ import PlanningHistoryButton from "../components/PlanningHistoryButton";
 import ShareLinkButton from "../components/ShareLinkButton";
 import EditAuditModal from "../components/EditAuditModal";
 import AuditRisksPanel from "../components/AuditRisksPanel";
-import { CONTROL_MANAGE_ROLES, PLANNING_APPROVE_ROLES, RISK_CONTROL_MANAGE_ROLES, RISK_FACTORS } from "../constants/planning";
-import { closeAudit, getActiveAudits, getAuditContext, getPlanningAudits, startAudit, updateAuditWorkflowStep } from "../services/planningService";
+import { CONTROL_MANAGE_ROLES, PLANNING_APPROVE_ROLES, RISK_CONTROL_MANAGE_ROLES } from "../constants/planning";
+import { closeAudit, downloadPortfolioReport, getActiveAudits, getAuditContext, getPlanningAudits, startAudit, updateAuditWorkflowStep } from "../services/planningService";
 import { getRiskOwners, getRisks } from "../services/riskService";
-import { createControl, getControls, updateControl } from "../services/controlService";
+import { createControl, updateControl } from "../services/controlService";
 import { createFinding, updateFinding } from "../services/findingService";
 import { displayAuditId } from "../utils/auditId";
+import { BASELINE_METHOD_FALLBACK, BASELINE_METHOD_ID } from "../utils/riskMethods";
 import "./Planning.css";
 
-const riskFor = (likelihood, impact) => {
-  const score = likelihood * impact;
-  return score <= 2 ? "Bajo" : score <= 4 ? "Medio" : "Alto";
-};
+const RISK_LEVEL_ORDER = ["Bajo", "Moderado", "Alto", "Crítico"];
+const riskClass = (level) => ({ Moderado: "moderado", Crítico: "critico" }[level] || String(level || "sin-dato").toLowerCase());
+const isCurrentInherentRisk = (risk) => risk.methodId === BASELINE_METHOD_ID && risk.assessmentStage === "INHERENT" &&
+  risk.matrixVersion === BASELINE_METHOD_FALLBACK.matrixVersion && Number.isInteger(Number(risk.likelihood)) &&
+  Number(risk.likelihood) >= 1 && Number(risk.likelihood) <= 5 && Number.isInteger(Number(risk.impact)) &&
+  Number(risk.impact) >= 1 && Number(risk.impact) <= 5;
+const auditHasRisk = (risk, auditId) => risk.linkedAuditId === auditId ||
+  (risk.auditLinks || []).some((link) => link.auditId === auditId);
+const residualStatusLabel = (status) => ({
+  CALCULATED: "Calculado", REVIEW_REQUIRED: "Requiere revisión",
+  INHERENT_ASSESSMENT_REQUIRED: "Falta evaluar el riesgo inherente",
+  ASSESSMENT_REQUIRED: "Falta evaluar controles", NOT_ASSESSED: "Sin evaluación"
+}[status] || "Sin evaluación");
 
 const GOVERNANCE_STEPS = [
   "annual", "quarterly", "start", "kickoff", "understanding",
@@ -36,32 +46,6 @@ const FREQUENCY_LABELS = {
 const FINDING_SEVERITIES = [
   ["LOW", "Baja"], ["MEDIUM", "Media"], ["HIGH", "Alta"], ["CRITICAL", "Crítica"]
 ];
-
-const csvCell = (value) => {
-  const raw = String(value ?? "");
-  const safe = /^[\s]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return `"${safe.replace(/"/g, '""')}"`;
-};
-
-const auditContextCsvRows = (context) => {
-  const { audit, groups } = context;
-  const rows = [["Auditoría", audit.id, audit.title, audit.status,
-    [audit.objective, audit.startDate && `Inicio: ${audit.startDate}`, audit.endDate && `Fin: ${audit.endDate}`].filter(Boolean).join(" · "),
-    audit.responsible, audit.area]];
-  (groups.risks || []).forEach((risk) => rows.push(["Riesgo", risk.id, risk.title, risk.status || risk.level,
-    [risk.description, risk.likelihood != null && `Probabilidad: ${risk.likelihood}`, risk.impact != null && `Impacto: ${risk.impact}`].filter(Boolean).join(" · "),
-    risk.ownerName, audit.title]));
-  (groups.controls || []).forEach((control) => rows.push(["Control", control.id, control.title, control.effectiveness ?? "Sin evaluar",
-    [control.description, control.type, control.frequency].filter(Boolean).join(" · "), control.ownerName,
-    (control.riskIds || []).join(", ")]));
-  (groups.findings || []).forEach((finding) => rows.push(["Hallazgo", finding.id, finding.title, finding.status || finding.severity,
-    [finding.description, finding.severity].filter(Boolean).join(" · "), finding.responsibleName,
-    [finding.riskId && `Riesgo ${finding.riskId}`, finding.controlId && `Control ${finding.controlId}`].filter(Boolean).join(", ")]));
-  (groups.evidence || []).forEach((item) => rows.push(["Evidencia", item.id, item.title, item.evidenceType || "Registrada",
-    [item.description, item.file?.name].filter(Boolean).join(" · "), item.author?.name,
-    `${item.entityType || "Registro"} ${item.entityId || ""}`.trim()]));
-  return rows;
-};
 
 const initialWorkflowStep = (audit) => {
   if (audit?.workflowStep) return audit.workflowStep;
@@ -87,8 +71,8 @@ function AuditoriasActivas() {
   const [activeAudits, setActiveAudits] = useState([]);
   const [approvedAudits, setApprovedAudits] = useState([]);
   const [risks, setRisks] = useState([]);
-  const [controls, setControls] = useState([]);
   const [selectedCell, setSelectedCell] = useState(null);
+  const [riskView, setRiskView] = useState("inherent");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
@@ -117,16 +101,16 @@ function AuditoriasActivas() {
   const [creatingFinding, setCreatingFinding] = useState(false);
   const [findingCreateForm, setFindingCreateForm] = useState({});
   const [savingRecordId, setSavingRecordId] = useState(null);
+  const [reportDownloading, setReportDownloading] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
-      const [active, proposals, linkedRisks, linkedControls] = await Promise.all([
-        getActiveAudits(), getPlanningAudits(), getRisks(), getControls()
+      const [active, proposals, linkedRisks] = await Promise.all([
+        getActiveAudits(), getPlanningAudits(), getRisks()
       ]);
       setActiveAudits(active);
       setApprovedAudits(proposals.filter((item) => item.status === "APPROVED"));
       setRisks(linkedRisks);
-      setControls(linkedControls);
       if (auditId) {
         const auditFromRoute = [...active, ...proposals].find((item) => String(item.id) === String(auditId)) || null;
         setSelectedAudit(auditFromRoute);
@@ -144,13 +128,12 @@ function AuditoriasActivas() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getActiveAudits(), getPlanningAudits(), getRisks(), getControls()])
-      .then(([active, proposals, linkedRisks, linkedControls]) => {
+    Promise.all([getActiveAudits(), getPlanningAudits(), getRisks()])
+      .then(([active, proposals, linkedRisks]) => {
         if (cancelled) return;
         setActiveAudits(active);
         setApprovedAudits(proposals.filter((item) => item.status === "APPROVED"));
         setRisks(linkedRisks);
-        setControls(linkedControls);
         const auditFromRoute = auditId
           ? [...active, ...proposals].find((item) => String(item.id) === String(auditId)) || null
           : null;
@@ -259,29 +242,6 @@ function AuditoriasActivas() {
   const linkedControls = currentContext?.groups.controls || [];
   const linkedEvidence = currentContext?.groups.evidence || [];
   const linkedFindings = currentContext?.groups.findings || [];
-
-  const downloadAuditCsv = () => {
-    if (!currentContext) return;
-    try {
-      const headers = ["Tipo", "ID", "Nombre", "Estado", "Detalle", "Responsable", "Relación"];
-      const content = `\uFEFF${[headers, ...auditContextCsvRows(currentContext)]
-        .map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
-      const blobUrl = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
-      const link = document.createElement("a");
-      const fileId = String(currentContext.audit.auditFolio || currentContext.audit.folio || currentContext.audit.id)
-        .replace(/[^\w.-]+/g, "-").toLowerCase();
-      link.href = blobUrl;
-      link.download = `vera-expediente-${fileId}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-      setError("");
-      setMessage("CSV del expediente descargado.");
-    } catch {
-      setError("No se pudo preparar el CSV. Intenta de nuevo.");
-    }
-  };
 
   const runTransition = async (id, action, successMessage) => {
     setBusyId(id);
@@ -397,7 +357,6 @@ function AuditoriasActivas() {
         ...(control.storageVersion !== undefined ? { expectedStorageVersion: control.storageVersion } : {}),
         ...(control.updatedAt !== undefined ? { expectedUpdatedAt: control.updatedAt } : {})
       });
-      setControls((current) => current.map((item) => item.id === updated.id ? updated : item));
       replaceAuditContextRecord("controls", updated);
       setEditingControlId(null);
       setMessage(`Control ${updated.id} actualizado.`);
@@ -472,18 +431,52 @@ function AuditoriasActivas() {
   };
 
   const editButton = (audit) => canManage && (
-    <button type="button" onClick={() => { setMessage(""); setEditingAudit(audit); }} disabled={busyId === audit.id}>
+    <button type="button" className="primary-action" onClick={() => { setMessage(""); setEditingAudit(audit); }} disabled={busyId === audit.id}>
       <Pencil size={16} aria-hidden="true" />Editar
     </button>
   );
 
-  const factorLabel = (value) => RISK_FACTORS.find((factor) => factor.value === value)?.label || "Media";
-  const matrixCount = (likelihood, impact) => activeAudits.filter(
-    (audit) => (audit.likelihood ?? 2) === likelihood && (audit.impact ?? 2) === impact
-  ).length;
-  const selectedAudits = selectedCell ? activeAudits.filter((audit) =>
-    (audit.likelihood ?? 2) === selectedCell.likelihood && (audit.impact ?? 2) === selectedCell.impact
-  ) : [];
+  const activeAuditIds = new Set(activeAudits.map((audit) => audit.id));
+  const linkedActiveRisks = risks.filter((risk) => activeAuditIds.has(risk.linkedAuditId) ||
+    (risk.auditLinks || []).some((link) => activeAuditIds.has(link.auditId)));
+  const currentInherentRisks = linkedActiveRisks.filter(isCurrentInherentRisk);
+  const inherentMatrix = BASELINE_METHOD_FALLBACK.likelihood.map((likelihoodLabel, row) =>
+    BASELINE_METHOD_FALLBACK.impact.map((impactLabel, column) => ({
+      likelihood: row + 1, likelihoodLabel, impact: column + 1, impactLabel,
+      level: BASELINE_METHOD_FALLBACK.matrix[row][column],
+      count: currentInherentRisks.filter((risk) => Number(risk.likelihood) === row + 1 && Number(risk.impact) === column + 1).length
+    })));
+  const residualLevels = RISK_LEVEL_ORDER.map((level) => ({ level, count: linkedActiveRisks.filter((risk) =>
+    risk.residualAssessment?.status === "CALCULATED" && risk.residualAssessment.residualLevel === level).length }));
+  const residualCalculatedCount = residualLevels.reduce((sum, item) => sum + item.count, 0);
+  const residualReviewRequiredCount = linkedActiveRisks.filter((risk) => risk.residualAssessment?.status === "REVIEW_REQUIRED").length;
+  const residualNotAssessedCount = linkedActiveRisks.length - residualCalculatedCount - residualReviewRequiredCount;
+  const selectedRiskItems = selectedCell?.type === "inherent"
+    ? currentInherentRisks.filter((risk) => Number(risk.likelihood) === selectedCell.likelihood && Number(risk.impact) === selectedCell.impact)
+    : selectedCell?.type === "residual"
+      ? linkedActiveRisks.filter((risk) => risk.residualAssessment?.status === "CALCULATED" && risk.residualAssessment.residualLevel === selectedCell.level)
+      : [];
+  const auditForRisk = (risk) => activeAudits.find((audit) => auditHasRisk(risk, audit.id));
+  const risksForAudit = (audit) => linkedActiveRisks.filter((risk) => auditHasRisk(risk, audit.id));
+
+  const downloadAuditReport = async (format) => {
+    if (!selectedAudit || reportDownloading) return;
+    setReportDownloading(true);
+    setError("");
+    setMessage("");
+    try {
+      const fileId = String(currentContext?.audit.auditFolio || currentContext?.audit.folio || selectedAudit.id)
+        .replace(/[^\w.-]+/gu, "-").toLowerCase();
+      await downloadPortfolioReport({ q: selectedAudit.id }, format, {
+        filename: `vera-expediente-${fileId}.${format}`
+      });
+      setMessage(`${format.toUpperCase()} del expediente descargado.`);
+    } catch (cause) {
+      setError(cause.message || "No se pudo descargar el reporte.");
+    } finally {
+      setReportDownloading(false);
+    }
+  };
 
   const handleEvidenceUpload = async (event) => {
     event.preventDefault();
@@ -559,72 +552,85 @@ function AuditoriasActivas() {
           <div className="planning-summary">
             <div><strong>{activeAudits.length}</strong><span>Auditorías en curso</span></div>
             <div><strong>{approvedAudits.length}</strong><span>Aprobadas por iniciar</span></div>
-            <div><strong>{activeAudits.filter((audit) => riskFor(audit.likelihood ?? 2, audit.impact ?? 2) === "Alto").length}</strong><span>Riesgo alto en curso</span></div>
+            <div><strong>{currentInherentRisks.filter((risk) => ["Alto", "Crítico"].includes(risk.level)).length}</strong><span>Riesgos inherentes altos o críticos</span></div>
           </div>
 
           <section className="risk-matrix-panel" aria-labelledby="risk-matrix-title" data-tour="audits-matrix">
             <div className="planning-section-heading">
               <div>
-                <span className="eyebrow">MATRIZ 3 × 3</span>
-                <h2 id="risk-matrix-title">Probabilidad e impacto de auditorías en curso</h2>
+                <span className="eyebrow">RIESGOS VINCULADOS A AUDITORÍAS EN CURSO</span>
+                <h2 id="risk-matrix-title">Riesgo inherente y residual</h2>
               </div>
-              <span>Clasificación = probabilidad × impacto</span>
             </div>
-            {loading ? <div className="planning-empty">Cargando matriz de riesgos...</div> : (
-              <div className="risk-matrix-scroll">
-                <table className="risk-matrix">
-                  <caption>Conteo de auditorías activas por nivel de probabilidad e impacto</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Probabilidad ↓ / Impacto →</th>
-                      {RISK_FACTORS.map((factor) => <th scope="col" key={factor.value}>{factor.label}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...RISK_FACTORS].reverse().map((likelihood) => (
-                      <tr key={likelihood.value}>
-                        <th scope="row">{likelihood.label}</th>
-                        {RISK_FACTORS.map((impact) => {
-                          const risk = riskFor(likelihood.value, impact.value);
-                          return (
-                            <td className={`matrix-cell matrix-${risk.toLowerCase()}`} key={impact.value}>
-                              <button
-                                type="button"
-                                className="matrix-cell-button"
-                                aria-label={`Ver auditorías con probabilidad ${likelihood.label} e impacto ${impact.label}: ${matrixCount(likelihood.value, impact.value)}`}
-                                aria-pressed={selectedCell?.likelihood === likelihood.value && selectedCell?.impact === impact.value}
-                                onClick={() => setSelectedCell({ likelihood: likelihood.value, impact: impact.value })}
-                              >
-                                <strong>{matrixCount(likelihood.value, impact.value)}</strong>
-                                <span>{risk}</span>
+            <div className="risk-assessment-switch" role="group" aria-label="Etapa de evaluación">
+              <button type="button" className={riskView === "inherent" ? "is-active" : ""} aria-pressed={riskView === "inherent"}
+                onClick={() => { setRiskView("inherent"); setSelectedCell(null); }}>Inherente</button>
+              <button type="button" className={riskView === "residual" ? "is-active" : ""} aria-pressed={riskView === "residual"}
+                onClick={() => { setRiskView("residual"); setSelectedCell(null); }}>Residual</button>
+            </div>
+            {loading ? <div className="planning-empty">Cargando evaluación de riesgos...</div> : riskView === "inherent" ? (
+              <>
+                <div className="risk-matrix-scroll">
+                  <table className="risk-matrix risk-matrix-five">
+                    <caption>Riesgos con evaluación inherente vigente y metodología VERA 5×5.</caption>
+                    <thead><tr><th scope="col">Probabilidad</th>
+                      {BASELINE_METHOD_FALLBACK.impact.map((label) => <th scope="col" key={label}>{label}</th>)}
+                    </tr></thead>
+                    <tbody>
+                      {[...inherentMatrix].reverse().map((row) => (
+                        <tr key={row[0]?.likelihood}>
+                          <th scope="row">{row[0]?.likelihoodLabel}</th>
+                          {row.map((cell) => (
+                            <td className={`matrix-cell matrix-${riskClass(cell.level)}`} key={`${cell.likelihood}-${cell.impact}`}>
+                              <button type="button" className="matrix-cell-button"
+                                aria-label={`Ver ${cell.count} riesgos inherentes con probabilidad ${cell.likelihoodLabel} e impacto ${cell.impactLabel}; nivel ${cell.level}`}
+                                aria-pressed={selectedCell?.type === "inherent" && selectedCell.likelihood === cell.likelihood && selectedCell.impact === cell.impact}
+                                onClick={() => setSelectedCell({ type: "inherent", likelihood: cell.likelihood, impact: cell.impact })}>
+                                <strong>{cell.count}</strong><span>{cell.level}</span>
                               </button>
                             </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {currentInherentRisks.length === 0 && <p className="risk-matrix-empty">No hay riesgos con una evaluación inherente vigente vinculados a auditorías activas.</p>}
+                <p className="risk-matrix-legend">El nivel se consulta en la matriz configurada. Los valores históricos o de otra metodología se conservan en su registro y no se mezclan en esta vista.</p>
+              </>
+            ) : (
+              <div className="risk-residual-overview">
+                <div className="risk-residual-levels" role="list" aria-label="Distribución del riesgo residual calculado">
+                  {residualLevels.map(({ level, count }) => (
+                    <button type="button" role="listitem" key={level} className={`risk-residual-level matrix-${riskClass(level)}`}
+                      aria-pressed={selectedCell?.type === "residual" && selectedCell.level === level}
+                      onClick={() => setSelectedCell({ type: "residual", level })}>
+                      <span>{level}</span><strong>{count}</strong>
+                    </button>
+                  ))}
+                </div>
+                <div className="risk-residual-status" aria-label="Estado de evaluaciones residuales">
+                  <div><strong>{residualCalculatedCount}</strong><span>Calculados con controles vigentes</span></div>
+                  <div><strong>{residualReviewRequiredCount}</strong><span>Requieren revisión</span></div>
+                  <div><strong>{residualNotAssessedCount}</strong><span>Sin evaluación completa</span></div>
+                </div>
+                {linkedActiveRisks.length === 0 && <p className="risk-matrix-empty">No hay riesgos vinculados a auditorías activas.</p>}
+                <p className="risk-matrix-legend">El nivel residual solo se muestra cuando todas las evaluaciones de control asociadas siguen vigentes; las demás quedan identificadas para seguimiento.</p>
               </div>
             )}
-            <p className="risk-matrix-legend">Bajo: puntuación 1–2 · Medio: 3–4 · Alto: 6–9. El producto se calcula con niveles de 1 (bajo) a 3 (alto).</p>
             {selectedCell && (
               <section className="matrix-selection" aria-live="polite" aria-label="Detalle de la celda seleccionada">
-                <h3>Auditorías y riesgos · probabilidad {factorLabel(selectedCell.likelihood)}, impacto {factorLabel(selectedCell.impact)}</h3>
-                {selectedAudits.length === 0 ? <p>No hay auditorías activas en esta celda.</p> : selectedAudits.map((audit) => {
-                  const linkedRisks = risks.filter((item) => item.linkedAuditId === audit.id);
-                  return <article key={audit.id} className="matrix-selection-audit">
-                    <h4 title={audit.id}>{displayAuditId(audit.id, audit.auditFolio || audit.folio)} · {audit.title}</h4>
-                    <p>Riesgo de auditoría: {riskFor(audit.likelihood ?? 2, audit.impact ?? 2)} ({(audit.likelihood ?? 2) * (audit.impact ?? 2)}/9).</p>
-                    {linkedRisks.length ? linkedRisks.map((item) => {
-                      const relatedControls = controls.filter((control) => control.riskIds.includes(item.id));
-                      return <div key={item.id} className="matrix-linked-risk">
-                        <strong>{item.id} · {item.title}</strong>
-                        <p>{item.description} · Nivel {item.level} ({item.score}/{item.methodId === "vera-5x5-baseline-v1" ? 25 : 9})</p>
-                        <p>Controles asociados: {relatedControls.length ? relatedControls.map((control) => `${control.id} · ${control.title} (${control.effectiveness}/5)`).join(", ") : "ninguno registrado"}.</p>
-                      </div>;
-                    }) : <p>No hay riesgos registrados vinculados a esta auditoría.</p>}
-                    <button type="button" className="matrix-audit-open" onClick={() => openAudit(audit)}>Abrir expediente</button>
+                <h3>{selectedCell.type === "inherent"
+                  ? `Riesgos inherentes · ${BASELINE_METHOD_FALLBACK.likelihood[selectedCell.likelihood - 1]} / ${BASELINE_METHOD_FALLBACK.impact[selectedCell.impact - 1]}`
+                  : `Riesgo residual · ${selectedCell.level}`}</h3>
+                {selectedRiskItems.length === 0 ? <p>No hay riesgos en esta categoría.</p> : selectedRiskItems.map((risk) => {
+                  const audit = auditForRisk(risk);
+                  return <article key={risk.id} className="matrix-selection-audit">
+                    <h4>{risk.id} · {risk.title}</h4>
+                    <p>{audit ? `Auditoría: ${displayAuditId(audit.id, audit.auditFolio || audit.folio)} · ${audit.title}` : "Auditoría vinculada"}</p>
+                    <p>Inherente: {risk.level || "Sin evaluación"} · Residual: {risk.residualAssessment?.status === "CALCULATED"
+                      ? risk.residualAssessment.residualLevel : residualStatusLabel(risk.residualAssessment?.status)}</p>
+                    {audit && <button type="button" className="secondary-action matrix-audit-open" onClick={() => openAudit(audit)}>Abrir expediente</button>}
                   </article>;
                 })}
               </section>
@@ -645,8 +651,8 @@ function AuditoriasActivas() {
                   <div className="planning-card-content">
                     <div className="proposal-heading">
                       <span className="planning-id" title={audit.id}>{displayAuditId(audit.id, audit.auditFolio || audit.folio)}</span>
-                      <span className={`risk-badge risk-${riskFor(audit.likelihood ?? 2, audit.impact ?? 2).toLowerCase()}`}>
-                        Riesgo {riskFor(audit.likelihood ?? 2, audit.impact ?? 2)}
+                      <span className={`risk-badge risk-${riskClass(audit.risk || "sin-dato")}`}>
+                        Prioridad {audit.risk || "Sin clasificar"}
                       </span>
                     </div>
                     <h2>{audit.title}</h2>
@@ -655,7 +661,7 @@ function AuditoriasActivas() {
                       <span><b>Área:</b> {audit.area}</span>
                       <span><b>Responsable:</b> {audit.responsible || "Sin asignar"}</span>
                       <span><b>Inicio:</b> {audit.startedAt ? new Date(audit.startedAt).toLocaleDateString("es-MX") : "Sin dato"}</span>
-                      <span><b>Probabilidad / impacto:</b> {factorLabel(audit.likelihood ?? 2)} / {factorLabel(audit.impact ?? 2)}</span>
+                      <span><b>Riesgos vinculados:</b> {risksForAudit(audit).length}</span>
                     </div>
                   </div>
                   <div className="planning-card-actions" onClick={(event) => event.stopPropagation()}>
@@ -663,6 +669,7 @@ function AuditoriasActivas() {
                     {canManage && audit.status === "ACTIVE" && audit.workflowStep === "closure" && (
                       <button
                         type="button"
+                        className="primary-action"
                         onClick={() => runTransition(audit.id, closeAudit, "Auditoría cerrada.")}
                         disabled={busyId === audit.id}
                       >
@@ -692,11 +699,11 @@ function AuditoriasActivas() {
                   <div className="planning-card-content">
                     <span className="planning-id" title={audit.id}>{displayAuditId(audit.id, audit.auditFolio || audit.folio)} · {audit.quarter} {audit.year}</span>
                     <h2>{audit.title}</h2>
-                    <p>{audit.area} · Riesgo {riskFor(audit.likelihood ?? 2, audit.impact ?? 2)}</p>
+                    <p>{audit.area} · Prioridad de auditoría: {audit.risk || "Sin clasificar"}</p>
                   </div>
                   <div className="planning-card-actions">
                     <ShareLinkButton path={"/auditorias?auditId=" + encodeURIComponent(audit.id)} />
-                    {canManage && <button type="button" onClick={() => runTransition(audit.id, startAudit, "Auditoría iniciada y visible en la matriz.")} disabled={busyId === audit.id}>
+                    {canManage && <button type="button" className="primary-action" onClick={() => runTransition(audit.id, startAudit, "Auditoría iniciada.")} disabled={busyId === audit.id}>
                       <Play size={16} aria-hidden="true" />{busyId === audit.id ? "Guardando..." : "Iniciar auditoría"}
                     </button>}
                     {editButton(audit)}
@@ -793,13 +800,23 @@ function AuditoriasActivas() {
                     </nav>
 
                     <div className="governance-panel" data-tour="audit-records">
-                      {activeStep === "report" && currentContext && <section aria-label="Reporte de auditoría" data-tour="audit-report">
+                      {activeStep === "report" && currentContext && <section className="governance-report-download" aria-label="Reporte de auditoría" data-tour="audit-report">
                         <h3>Reporte del expediente</h3>
                         <p>{currentContext.audit.title} · {currentContext.audit.status} · {currentContext.audit.area}</p>
                         <p>{linkedRisks.length} riesgos · {linkedControls.length} controles · {linkedFindings.length} hallazgos · {linkedEvidence.length} evidencias vinculadas.</p>
-                        <button type="button" className="secondary-action" onClick={downloadAuditCsv}>
-                          <Download size={16} aria-hidden="true" /> Descargar CSV del expediente
-                        </button>
+                        <div className="governance-report-actions" role="group" aria-label="Descargar expediente" aria-busy={reportDownloading}>
+                          <button type="button" className="secondary-action" onClick={() => downloadAuditReport("csv")} disabled={reportDownloading}>
+                          <Download size={16} aria-hidden="true" /> {reportDownloading ? "Preparando…" : "Descargar CSV"}
+                          </button>
+                          <button type="button" className="secondary-action" onClick={() => downloadAuditReport("xlsx")} disabled={reportDownloading}>
+                            <FileSpreadsheet size={16} aria-hidden="true" /> {reportDownloading ? "Preparando…" : "Descargar Excel detallado"}
+                          </button>
+                          <button type="button" className="secondary-action" onClick={() => downloadAuditReport("pdf")} disabled={reportDownloading}>
+                            <FileText size={16} aria-hidden="true" /> Descargar PDF
+                          </button>
+                        </div>
+                        {error && <p className="planning-message error" role="alert">{error}</p>}
+                        {message && <p className="planning-message success" role="status">{message}</p>}
                       </section>}
                       {currentContextError && <p role="alert">No se pudieron cargar las relaciones: {currentContextError}</p>}
                       {activeTab !== "activity" && !currentContext && !currentContextError && <p role="status">Cargando expediente...</p>}

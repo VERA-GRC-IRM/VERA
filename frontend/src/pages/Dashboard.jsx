@@ -17,8 +17,7 @@ const STATUS_LABELS = {
   REJECTED: "Rechazada"
 };
 
-const RISK_LABELS = { 1: "Baja", 2: "Media", 3: "Alta" };
-const RISK_LEVELS = ["Bajo", "Medio", "Alto"];
+const riskClass = (level) => ({ Moderado: "moderado", Crítico: "critico" }[level] || String(level || "sin-dato").toLowerCase());
 const ACTION_STATUS = { OPEN: "Abierta", IN_PROGRESS: "En curso" };
 const ACTION_SOURCE = { AUDIT: "Auditoría", RISK: "Riesgo", CONTROL: "Control", FINDING: "Hallazgo" };
 const actionDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString("es-MX", {
@@ -35,7 +34,7 @@ function Dashboard() {
   const [revision, setRevision] = useState(0);
   const [activeDashboardTab, setActiveDashboardTab] = useState("overview");
   const [statusView, setStatusView] = useState("bars");
-  const [riskView, setRiskView] = useState("matrix");
+  const [riskView, setRiskView] = useState("inherent");
   const [period, setPeriod] = useState("all");
   const [year, setYear] = useState(new Date().getFullYear());
   const [semester, setSemester] = useState(1);
@@ -69,12 +68,10 @@ function Dashboard() {
   const metrics = summary?.metrics;
   const statusCounts = summary?.statusCounts || [];
   const maxStatusCount = Math.max(1, ...statusCounts.map((item) => item.count));
-  const riskCells = summary?.riskMatrix || [];
-  const riskTotals = RISK_LEVELS.map((risk) => ({
-    risk,
-    count: riskCells.flat().filter((cell) => cell.risk === risk).reduce((total, cell) => total + cell.count, 0)
-  }));
-  const maxRiskCount = Math.max(1, ...riskTotals.map(({ count }) => count));
+  const riskAssessment = summary?.riskAssessment;
+  const inherentMatrix = riskAssessment?.inherent?.matrix || [];
+  const residual = riskAssessment?.residual || { levels: [], calculatedCount: 0, reviewRequiredCount: 0, notAssessedCount: 0 };
+  const maxRiskCount = Math.max(1, ...(residual.levels || []).map(({ count }) => count));
   let user = null;
   try { user = JSON.parse(localStorage.getItem("user") || "null"); } catch { /* Sin asignaciones personales. */ }
   const activeActions = actions.filter((item) => ["OPEN", "IN_PROGRESS"].includes(item.status));
@@ -171,8 +168,8 @@ function Dashboard() {
                     <div className="kpi-row"><div><strong>{metrics.active}</strong><p>Actualmente activas</p></div></div>
                   </article>
                   <article className="kpi-card">
-                    <span className="kpi-label">RIESGO ALTO</span>
-                    <div className="kpi-row"><div><strong>{metrics.highRisk}</strong><p>Propuestas y auditorías visibles</p></div></div>
+                    <span className="kpi-label">RIESGOS INHERENTES ALTOS O CRÍTICOS</span>
+                    <div className="kpi-row"><div><strong>{metrics.highRisk}</strong><p>Riesgos vinculados a auditorías en curso</p></div></div>
                   </article>
                   <article className="kpi-card">
                     <span className="kpi-label">HALLAZGOS ABIERTOS</span>
@@ -252,41 +249,47 @@ function Dashboard() {
 
                 <section className="dashboard-panel dashboard-risk-panel" aria-labelledby="dashboard-risk-title">
                   <div className="dashboard-panel-heading">
-                    <div><span className="eyebrow">RIESGO REGISTRADO</span><h2 id="dashboard-risk-title">Matriz de riesgo (P × I)</h2></div>
-                    <Link to="/auditorias-activas">Abrir matriz <ArrowRight size={15} /></Link>
+                    <div><span className="eyebrow">RIESGOS REGISTRADOS</span><h2 id="dashboard-risk-title">Riesgo inherente y residual</h2></div>
+                    <Link to="/riesgos">Abrir registro <ArrowRight size={15} /></Link>
                   </div>
                   <div className="dashboard-view-switch" role="group" aria-label="Vista de riesgos">
-                    <button type="button" aria-pressed={riskView === "matrix"} onClick={() => setRiskView("matrix")}>Matriz</button>
-                    <button type="button" aria-pressed={riskView === "levels"} onClick={() => setRiskView("levels")}>Por nivel</button>
+                    <button type="button" aria-pressed={riskView === "inherent"} onClick={() => setRiskView("inherent")}>Inherente</button>
+                    <button type="button" aria-pressed={riskView === "residual"} onClick={() => setRiskView("residual")}>Residual</button>
                   </div>
-                  {riskView === "matrix" ? <div className="dashboard-risk-matrix">
+                  {riskView === "inherent" ? (riskAssessment?.inherent?.assessedCount ? <div className="dashboard-risk-matrix">
                     <div className="risk-axis-label">Probabilidad</div>
                     <div className="risk-matrix-body">
-                      {[...riskCells].reverse().map((row) => (
+                      {[...inherentMatrix].reverse().map((row) => (
                         <div className="risk-matrix-row" key={row[0]?.likelihood}>
-                          <span className="risk-row-label">{RISK_LABELS[row[0]?.likelihood]}</span>
+                          <span className="risk-row-label">{row[0]?.likelihoodLabel}</span>
                           {row.map((cell) => (
-                            <div className={`dashboard-risk-cell cell-${cell.risk.toLowerCase()}`} key={`${cell.likelihood}-${cell.impact}`} title={`Probabilidad ${RISK_LABELS[cell.likelihood]}, impacto ${RISK_LABELS[cell.impact]}: ${cell.count}`}>
-                              <strong>{cell.count}</strong><span>{cell.risk}</span>
+                            <div className={`dashboard-risk-cell cell-${riskClass(cell.level)}`} key={`${cell.likelihood}-${cell.impact}`} title={`${cell.likelihoodLabel} · ${cell.impactLabel}: ${cell.count} riesgo(s)`}>
+                              <strong>{cell.count}</strong><span>{cell.level}</span>
                             </div>
                           ))}
                         </div>
                       ))}
-                      <div className="risk-column-labels"><span>Impacto</span>{[1, 2, 3].map((level) => <span key={level}>{RISK_LABELS[level]}</span>)}</div>
+                      <div className="risk-column-labels"><span>Impacto</span>{inherentMatrix[0]?.map((cell) => <span key={cell.impact}>{cell.impactLabel}</span>)}</div>
                     </div>
-                  </div> : <div className="risk-summary-chart">
+                  </div> : <div className="risk-summary-empty">No hay riesgos con evaluación inherente vigente vinculados a auditorías en curso.</div>) : <div className="risk-summary-chart">
                     <div role="list">
-                      {riskTotals.map(({ risk, count }) => <div className="risk-summary-row" role="listitem" key={risk}>
-                        <span>{risk}</span>
-                        <div className="risk-summary-track" role="img" aria-label={`${count} auditorías con riesgo ${risk.toLowerCase()}`}>
-                          <span className={`risk-summary-fill cell-${risk.toLowerCase()}`} style={{ width: `${(count / maxRiskCount) * 100}%` }} />
+                      {(residual.levels || []).map(({ level, count }) => <div className="risk-summary-row" role="listitem" key={level}>
+                        <span>{level}</span>
+                        <div className="risk-summary-track" role="img" aria-label={`${count} riesgos con nivel residual ${level.toLowerCase()}`}>
+                          <span className={`risk-summary-fill cell-${riskClass(level)}`} style={{ width: `${(count / maxRiskCount) * 100}%` }} />
                         </div>
                         <strong>{count}</strong>
                       </div>)}
                     </div>
-                    <p>Distribución de las {metrics.active} auditorías en curso.</p>
+                    <div className="risk-summary-status">
+                      <div><strong>{residual.calculatedCount}</strong><span>Calculados con evaluaciones vigentes</span></div>
+                      <div><strong>{residual.reviewRequiredCount}</strong><span>Requieren revisión</span></div>
+                      <div><strong>{residual.notAssessedCount}</strong><span>Sin evaluación completa</span></div>
+                    </div>
+                    {riskAssessment?.linkedRiskCount === 0 && <div className="risk-summary-empty">No hay riesgos vinculados a auditorías en curso.</div>}
+                    <p>Solo se distribuyen los niveles residuales que cuentan con evaluaciones de control vigentes.</p>
                   </div>}
-                  <p className="dashboard-chart-note">Muestra probabilidad e impacto capturados para auditorías activas; no representa riesgo residual.</p>
+                  <p className="dashboard-chart-note">Incluye riesgos visibles vinculados a auditorías en curso. Los registros históricos o pendientes de revisión se mantienen separados.</p>
                 </section>
               </div>
 

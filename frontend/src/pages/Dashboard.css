@@ -479,7 +479,7 @@
 
 .risk-matrix-row {
   display: grid;
-  grid-template-columns: 45px repeat(3, minmax(48px, 1fr));
+  grid-template-columns: 100px repeat(5, minmax(46px, 1fr));
   gap: 5px;
 }
 
@@ -513,12 +513,13 @@
 }
 
 .cell-bajo { background: light-dark(#e8f8f2, var(--vera-success-soft)); color: light-dark(#08785f, var(--vera-success)); }
-.cell-medio { background: light-dark(#fff4d6, var(--vera-warning-soft)); color: light-dark(#815600, var(--vera-warning)); }
+.cell-medio, .cell-moderado { background: light-dark(#fff4d6, var(--vera-warning-soft)); color: light-dark(#815600, var(--vera-warning)); }
 .cell-alto { background: light-dark(#ffe8e8, var(--vera-danger-soft)); color: light-dark(#b62e2e, var(--vera-danger)); }
+.cell-critico { background: light-dark(#771f2a, #621c27); color: #fff; }
 
 .risk-column-labels {
   display: grid;
-  grid-template-columns: 45px repeat(3, minmax(48px, 1fr));
+  grid-template-columns: 100px repeat(5, minmax(46px, 1fr));
   gap: 5px;
   padding-top: 3px;
 }
@@ -882,6 +883,11 @@
 .risk-summary-track { height: 14px; overflow: hidden; border-radius: 5px; background: var(--vera-surface-soft); }
 .risk-summary-fill { display: block; height: 100%; border-radius: inherit; }
 .risk-summary-chart p { margin: 7px 0 0; color: var(--vera-text-muted); font-size: 11px; }
+.risk-summary-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.risk-summary-status > div { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--vera-border-soft); border-radius: 8px; background: var(--vera-surface-soft); }
+.risk-summary-status strong { color: var(--vera-text-strong); font-size: 18px; }
+.risk-summary-status span { color: var(--vera-text-muted); font-size: 10px; line-height: 1.35; }
+.risk-summary-empty { min-height: 170px; display: grid; place-items: center; padding: 16px; border-radius: 8px; background: var(--vera-surface-soft); color: var(--vera-text-muted); font-size: 13px; text-align: center; }
 .role-dashboard .dashboard-chart-note { color: var(--vera-text-muted); font-size: 11px; }
 
 .role-dashboard .pending-panel { margin-top: 16px; }

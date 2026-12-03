@@ -55,10 +55,15 @@ const reportParams = (filters, format) => {
 
 export const getPortfolioReport = (filters = {}, options = {}) => request(`/report?${reportParams(filters)}`, options);
 
-export const downloadPortfolioReport = async (filters = {}, format = "csv", { signal } = {}) => {
+export const downloadPortfolioReport = async (filters = {}, format = "csv", { signal, filename } = {}) => {
   if (!["csv", "pdf", "xlsx"].includes(format)) throw new Error("El formato no es válido.");
+  const expectedContentType = {
+    csv: /^text\/csv(?:;|$)/iu,
+    pdf: /^application\/pdf(?:;|$)/iu,
+    xlsx: /^application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet(?:;|$)/iu
+  }[format];
   return downloadReportFile(`${API_URL}/report?${reportParams(filters, format)}`,
-    localStorage.getItem("token"), `vera-reporte-portafolio.${format}`, { signal });
+    localStorage.getItem("token"), filename || `vera-reporte-portafolio.${format}`, { signal, expectedContentType });
 };
 
 export const getActiveAudits = async () => {

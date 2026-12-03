@@ -35,9 +35,8 @@
   color: light-dark(#49606d, var(--vera-text-muted));
 }
 
-.primary-action:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
-.secondary-action:hover:not(:disabled) { border-color: var(--vera-accent); background: var(--vera-accent-soft); color: var(--vera-text-strong); transform: translateY(-1px); }
-.primary-action:active:not(:disabled), .secondary-action:active:not(:disabled) { transform: translateY(0); }
+.primary-action:hover:not(:disabled) { filter: brightness(1.08); }
+.secondary-action:hover:not(:disabled) { border-color: var(--vera-accent); background: var(--vera-accent-soft); color: var(--vera-text-strong); }
 .primary-action:focus-visible, .secondary-action:focus-visible,
 .governance-continue:focus-visible, .governance-tabs button:focus-visible {
   outline: 3px solid var(--vera-focus);
@@ -151,12 +150,11 @@
   min-height: 178px;
   padding: 22px 24px;
   cursor: pointer;
-  transition: transform .18s ease, box-shadow .18s ease;
+  transition: box-shadow .18s ease;
 }
 
 .planning-card:hover,
 .planning-card:focus-visible {
-  transform: translateY(-2px);
   box-shadow: 0 5px 10px rgba(0, 0, 0, .07), 0 12px 24px rgba(0, 0, 0, .06);
 }
 
@@ -263,6 +261,9 @@
 
 .planning-card-actions {
   min-width: 150px;
+  display: grid;
+  align-content: center;
+  gap: 8px;
 }
 
 .planning-card-actions label {
@@ -281,23 +282,54 @@
   background: light-dark(#fff, var(--vera-surface));
 }
 
-.planning-card-actions button {
+.planning-card-actions > button,
+.planning-card-actions .share-link-button,
+.planning-card-actions .share-link-teams,
+.planning-card-actions .history-open-button {
   width: 100%;
-  margin-top: 9px;
-  border: none;
-  border-radius: 7px;
-  padding: 10px;
-  background: light-dark(#123f4d, var(--vera-accent-strong));
-  color: light-dark(#fff, var(--vera-on-accent));
+  min-height: 44px;
+  box-sizing: border-box;
+  margin: 0;
+  border-radius: 9px;
+  padding: 10px 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease,
+    box-shadow .16s ease, transform .16s ease;
+}
+
+.planning-card-actions > button:not(.primary-action):not(.secondary-action):not(.reject-action):not(.cancel-reject-action):not(.actions-trigger):not(.modal-close) {
+  border: 1px solid light-dark(#dbe3e7, var(--vera-border));
+  background: light-dark(#fff, var(--vera-surface));
+  color: light-dark(#315463, var(--vera-text-strong));
+}
+
+.planning-card-actions .share-link-control {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+}
+
+.planning-card-actions :is(.primary-action, .secondary-action, .reject-action, .cancel-reject-action, .actions-trigger):hover:not(:disabled) {
+  box-shadow: 0 2px 8px rgba(10, 38, 48, .12);
+}
+
+.planning-card-actions :is(.primary-action, .secondary-action, .reject-action, .cancel-reject-action, .actions-trigger):active:not(:disabled) {
+  box-shadow: none;
 }
 
 .planning-card-actions .actions-trigger {
   margin-top: 0;
+  border: 0;
+  background: light-dark(#123f4d, var(--vera-accent-strong));
+  color: light-dark(#fff, var(--vera-on-accent));
 }
 
 .details-modal-backdrop {
@@ -440,14 +472,20 @@
 }
 
 .actions-modal-close {
+  flex: 0 0 44px;
+  width: 44px !important;
+  height: 44px !important;
   min-width: 44px;
-  min-height: 44px;
-  width: auto !important;
+  min-height: 44px !important;
   margin: 0 !important;
-  padding: 5px !important;
-  border: 0 !important;
-  background: transparent !important;
+  padding: 0 !important;
+  border: 1px solid light-dark(#dbe3e7, var(--vera-border)) !important;
+  border-radius: 50% !important;
+  background: light-dark(#f1f5f6, var(--vera-surface-raised)) !important;
   color: light-dark(#657483, var(--vera-text-muted)) !important;
+  display: grid !important;
+  place-items: center !important;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
 }
 
 .actions-modal-approval,
@@ -471,7 +509,7 @@
   background: light-dark(#fff, var(--vera-surface));
 }
 
-.actions-modal button {
+.actions-modal button:not(.actions-modal-close):not(.modal-close) {
   width: 100%;
   margin-top: 0;
   border: none;
@@ -496,7 +534,7 @@
   border-top: 1px solid light-dark(#edf1f2, var(--vera-border));
 }
 
-.actions-modal-secondary button {
+.actions-modal-secondary button:not(.actions-modal-close):not(.modal-close) {
   background: light-dark(#123f4d, var(--vera-accent-strong));
 }
 
@@ -515,9 +553,9 @@
   min-height: 44px !important;
   margin: 0 !important;
   padding: 0 !important;
-  border: 0 !important;
+  border: 1px solid light-dark(#dbe3e7, var(--vera-border)) !important;
   border-radius: 50% !important;
-  background: transparent !important;
+  background: light-dark(#f1f5f6, var(--vera-surface-raised)) !important;
   color: light-dark(#657483, var(--vera-text-muted)) !important;
   box-shadow: none !important;
 }
@@ -720,13 +758,46 @@
 
 .matrix-bajo { background: light-dark(#e8f8f2, var(--vera-success-soft)); color: light-dark(#08785f, var(--vera-success)); }
 .matrix-medio { background: light-dark(#fff4d6, var(--vera-warning-soft)); color: light-dark(#9a6600, var(--vera-warning)); }
+.matrix-moderado { background: light-dark(#fff4d6, var(--vera-warning-soft)); color: light-dark(#815600, var(--vera-warning)); }
 .matrix-alto { background: light-dark(#ffe8e8, var(--vera-danger-soft)); color: light-dark(#b62e2e, var(--vera-danger)); }
+.matrix-critico { background: light-dark(#771f2a, #621c27); color: #fff; }
+
+.risk-assessment-switch { display: inline-flex; gap: 4px; margin: 0 0 16px; padding: 4px; border: 1px solid light-dark(#dbe3e7, var(--vera-border)); border-radius: 10px; background: light-dark(#f5f8f9, var(--vera-surface-raised)); }
+.risk-assessment-switch button { min-height: 40px; padding: 8px 16px; border: 0; border-radius: 7px; background: transparent; color: light-dark(#52636d, var(--vera-text-muted)); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.risk-assessment-switch button:hover:not(.is-active) { background: light-dark(#fff, var(--vera-surface)); color: light-dark(#123f4d, var(--vera-text-strong)); }
+.risk-assessment-switch button.is-active { background: light-dark(#123f4d, var(--vera-accent-strong)); color: light-dark(#fff, var(--vera-on-accent)); }
+.risk-assessment-switch button:focus-visible, .risk-residual-level:focus-visible { outline: 3px solid var(--vera-focus); outline-offset: 2px; }
+.risk-matrix-five { min-width: 800px; }
+.risk-matrix-five th:first-child { min-width: 140px; text-align: left; }
+.risk-matrix-five th:not(:first-child) { min-width: 112px; }
+.risk-matrix-empty { margin: 12px 0 0; padding: 12px 14px; border-radius: 8px; background: light-dark(#f5f8f9, var(--vera-surface-raised)); color: light-dark(#52636d, var(--vera-text-muted)); }
+.risk-residual-overview { display: grid; gap: 20px; }
+.risk-residual-levels { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 10px; }
+.risk-residual-level { min-height: 76px; padding: 14px; border: 1px solid transparent; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: inherit; font: inherit; cursor: pointer; }
+.risk-residual-level strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.risk-residual-level[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -3px; }
+.risk-residual-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.risk-residual-status > div { display: grid; gap: 4px; padding: 14px; border: 1px solid light-dark(#dbe3e7, var(--vera-border)); border-radius: 9px; background: light-dark(#f8fafb, var(--vera-surface-raised)); }
+.risk-residual-status strong { color: light-dark(#123f4d, var(--vera-text-strong)); font-size: 20px; }
+.risk-residual-status span { color: light-dark(#52636d, var(--vera-text-muted)); font-size: 12px; }
+.governance-report-actions { display: grid; grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 10px; margin: 14px 0; }
+.governance-report-actions .secondary-action { width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 9px; transform: none; }
+.governance-report-actions .secondary-action:hover:not(:disabled),
+.governance-report-actions .secondary-action:active:not(:disabled) { transform: none; }
+.governance-report-download .planning-message { margin: 12px 0; }
 
 .risk-matrix-legend {
   margin: 12px 0 0;
   color: light-dark(#586b77, var(--vera-text-muted));
   font-size: 12px;
   line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  .risk-residual-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .risk-residual-status { grid-template-columns: 1fr; }
+  .governance-report-actions { grid-template-columns: 1fr; }
+  .governance-report-actions .secondary-action { width: 100%; }
 }
 
 .matrix-selection {
@@ -1388,8 +1459,27 @@
   cursor: pointer;
   display: grid;
   place-items: center;
+  flex: 0 0 44px;
+  padding: 0;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
 }
 .modal-close svg { width: 16px; height: 16px; }
+.planning-page :is(.modal-close, .actions-modal-close) {
+  box-sizing: border-box;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  flex: 0 0 44px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-items: center !important;
+  transform: none !important;
+}
+.planning-page :is(.modal-close, .actions-modal-close) svg { width: 18px; height: 18px; }
+.planning-page :is(.modal-close, .actions-modal-close):hover { transform: none !important; }
 
 .audit-risks-module { color: light-dark(#344451, var(--vera-text-strong)); }
 .governance-panel-heading, .audit-risk-filters, .audit-risk-summary {
@@ -1436,6 +1526,7 @@
 .audit-risk-table th {
   color: light-dark(#586b77, var(--vera-text-muted)); font-size: 11px; text-transform: uppercase;
 }
+.audit-risk-method-label { display: block; margin-top: 3px; color: light-dark(#586b77, var(--vera-text-muted)); font-size: 11px; font-weight: 500; text-transform: none; }
 .audit-risk-link {
   padding: 0; border: 0; background: transparent; color: light-dark(#123f4d, var(--vera-accent));
   cursor: pointer; font-weight: 700; text-align: left;
@@ -1527,11 +1618,10 @@
   cursor: pointer;
   border: none;
   font: inherit;
-  transition: transform .15s ease, box-shadow .15s ease;
+  transition: box-shadow .15s ease;
 }
 
 .quarter-card-button:hover {
-  transform: translateY(-2px);
   box-shadow: 0 8px 20px rgba(0, 0, 0, .09);
 }
 

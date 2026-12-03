@@ -30,6 +30,7 @@ function BuscarAuditorias() {
   const [error, setError] = useState("");
   const [appliedFilters, setAppliedFilters] = useState(EMPTY);
   const [report, setReport] = useState(null);
+  const [reportMessage, setReportMessage] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
   const [reportOperation, setReportOperation] = useState("");
   const [reportStartedAt, setReportStartedAt] = useState(0);
@@ -93,16 +94,24 @@ function BuscarAuditorias() {
     return reportController.current.signal;
   };
   const finishReport = () => { reportController.current = null; setReportBusy(false); setReportOperation(""); };
-  const reportError = (cause) => setError(cause.name === "AbortError" ? "Operación cancelada." : cause.message);
+  const reportError = (cause) => {
+    setReportMessage("");
+    setError(cause.name === "AbortError" ? "Operación cancelada." : cause.message);
+  };
   const openReport = async () => {
     const signal = beginReport("Preparando vista del reporte");
-    try { setReport(await getPortfolioReport(appliedFilters, { signal })); setError(""); }
+    try { setReport(await getPortfolioReport(appliedFilters, { signal })); setError(""); setReportMessage("Reporte actualizado con los filtros aplicados."); }
     catch (cause) { reportError(cause); }
     finally { finishReport(); }
   };
   const exportReport = async (format) => {
     const signal = beginReport(`Preparando ${format.toUpperCase()}`);
-    try { await downloadPortfolioReport(appliedFilters, format, { signal }); setError(""); }
+    setReportMessage("");
+    try {
+      await downloadPortfolioReport(appliedFilters, format, { signal });
+      setError("");
+      setReportMessage(`${format.toUpperCase()} preparado. La descarga debe aparecer en tu navegador.`);
+    }
     catch (cause) { reportError(cause); }
     finally { finishReport(); }
   };
@@ -156,7 +165,7 @@ function BuscarAuditorias() {
           <p role="status" aria-live="polite">{loading ? "Buscando auditorías…" : `${audits.length} resultado(s)`}</p>
           {!loading && audits.length === 0 && <div className="planning-empty"><p>{Object.values(appliedFilters).some(Boolean) ? "No hay auditorías visibles que coincidan con los filtros." : "Aún no hay auditorías visibles para esta cuenta."}</p>{Object.values(appliedFilters).some(Boolean) && <button type="button" className="secondary-action" onClick={clear}>Limpiar filtros</button>}</div>}
           <div className="audit-report-actions">
-            <div><h2>Reporte del portafolio</h2><p>Incluye auditorías y sus riesgos, controles, hallazgos y evidencias vinculadas, según tu acceso. Usa los últimos filtros aplicados.</p></div>
+            <div><h2>Reporte del portafolio</h2><p>Incluye registros vinculados según tu acceso y los últimos filtros. Excel ofrece hojas de resumen y detalle, además de tablas compatibles con Power BI.</p></div>
             <button className="secondary-action" type="button" onClick={openReport} disabled={loading || reportBusy}>Ver reporte</button>
             <button className="secondary-action" type="button" onClick={() => exportReport("csv")} disabled={loading || reportBusy}>Descargar CSV</button>
             <button className="secondary-action" type="button" onClick={() => exportReport("xlsx")} disabled={loading || reportBusy}>Descargar Excel</button>
@@ -170,6 +179,7 @@ function BuscarAuditorias() {
             {reportBusy && <button className="secondary-action" type="button" onClick={() => reportController.current?.abort()}>Cancelar</button>}
           </div>
           {reportBusy && <p className="audit-report-progress" role="status" aria-live="polite">{reportOperation} · {reportElapsed} s. Puedes cancelar mientras se prepara.</p>}
+          {reportMessage && <p className="audit-report-feedback" role="status" aria-live="polite">{reportMessage}</p>}
           {report && <section className="audit-report-panel" aria-label="Reporte del portafolio">
             <p role="status">{report.total} expediente(s) · {report.scope} · Actualizado: {new Date(report.asOf).toLocaleString("es-MX")}</p>
             <p>Indicadores: {report.indicators.audits} auditorías · {report.indicators.risks} riesgos · {report.indicators.controls} controles · {report.indicators.findings} hallazgos · {report.indicators.evidence} evidencias.</p>

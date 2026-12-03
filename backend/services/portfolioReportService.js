@@ -7,6 +7,7 @@ const { ROLES } = require("../config/roles");
 const { relateAudit } = require("./auditContextService");
 const { searchAudits } = require("./auditSearch");
 const { filterByVisibleScope, projectVisibleRiskRelations } = require("./recordScopeVisibility");
+const { summarizeResidualRisk } = require("../config/riskCalculationMethod");
 
 const buildPortfolioReport = async (user, filters) => {
   if (!Object.values(ROLES).includes(user.role)) {
@@ -42,10 +43,31 @@ const buildPortfolioReport = async (user, filters) => {
         endDate: audit.endDate, risk: audit.risk, progress: audit.progress,
         plannedHours: audit.plannedHours ?? null, executedHours: audit.executedHours ?? null
       },
-      risks: related.risks.map(({ id, title, level }) => ({ id, title, level })),
-      controls: related.controls.map(({ id, title, effectiveness }) => ({ id, title, effectiveness })),
-      findings: related.findings.map(({ id, title, status }) => ({ id, title, status })),
-      evidence: related.evidence.map(({ id, title, entityType, createdAt }) => ({ id, title, entityType, createdAt })),
+      risks: related.risks.map((risk) => {
+        const relation = (risk.auditLinks || []).find((link) => link.auditId === audit.id);
+        return {
+          id: risk.id, title: risk.title, description: risk.description, area: risk.area,
+          likelihood: relation?.likelihood ?? risk.likelihood,
+          impact: relation?.impact ?? risk.impact,
+          score: relation?.score ?? risk.score,
+          level: relation?.level ?? risk.level,
+          status: relation?.status ?? risk.status,
+          methodId: risk.methodId, assessmentStage: risk.assessmentStage,
+          matrixVersion: risk.matrixVersion, note: relation?.note ?? risk.note,
+          ownerName: risk.ownerName,
+          residualAssessment: summarizeResidualRisk(risk, controls)
+        };
+      }),
+      controls: related.controls.map(({ id, title, description, type, frequency, effectiveness,
+        ownerName, status, riskIds }) => ({ id, title, description, type, frequency, effectiveness,
+        ownerName, status, riskIds: (riskIds || []).filter((riskId) => related.risks.some((risk) => risk.id === riskId)) })),
+      findings: related.findings.map(({ id, title, description, rootCause, severity, status,
+        responsibleName, dueDate }) => ({ id, title, description, rootCause, severity, status,
+        responsibleName, dueDate })),
+      evidence: related.evidence.map((item) => ({ id: item.id, title: item.title,
+        description: item.description, entityType: item.entityType, entityId: item.entityId,
+        evidenceType: item.evidenceType, createdAt: item.createdAt,
+        mime: item.file?.mime || "", size: item.file?.size ?? null })),
       evidenceCount: related.evidence.length
     };
   });

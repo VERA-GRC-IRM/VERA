@@ -14,7 +14,8 @@ const post = (id, body) => ({ method: "POST", headers: {
 const createRisk = async (base, title) => {
   const response = await fetch(`${base}/api/risks`, post(3, { title,
     description: "Exposición de prueba con impacto en varios procesos.", area: "Operaciones",
-    ownerId: 5, likelihood: 1, impact: 1, note: "La valoración inicial documenta la exposición." }));
+    ownerId: 5, likelihood: 1, impact: 1, methodId: "vera-5x5-baseline-v1", assessmentStage: "INHERENT",
+    note: "La valoración inicial documenta la exposición." }));
   assert.equal(response.status, 201);
   return (await response.json()).risk;
 };
@@ -44,11 +45,17 @@ test("El chat evalúa tras confirmar, conserva historial y evita repetir la conf
   const url = await conversation(base, 3);
   const command = `Evalúa el riesgo ${risk.id} con probabilidad 3 e impacto 2 porque la exposición afecta varios procesos.`;
   const preview = await ask(url, 3, command);
-  assert.equal((await preview.json()).message.mode, "action-preview");
+  const previewMessage = (await preview.json()).message;
+  assert.equal(previewMessage.mode, "action-preview");
+  assert.match(previewMessage.text, /riesgo inherente/u);
+  assert.doesNotMatch(previewMessage.text, /\/25|×/u);
   assert.equal((await riskRepository.findById(risk.id)).evaluations.length, 1);
   const confirmed = await ask(url, 3, "Confirmar evaluación");
   assert.equal(confirmed.status, 200, JSON.stringify(await confirmed.clone().json()));
-  assert.equal((await confirmed.json()).message.mode, "action-executed");
+  const confirmedMessage = (await confirmed.json()).message;
+  assert.equal(confirmedMessage.mode, "action-executed");
+  assert.match(confirmedMessage.text, /riesgo inherente/u);
+  assert.doesNotMatch(confirmedMessage.text, /\/25|×/u);
   const updated = await riskRepository.findById(risk.id);
   assert.equal(updated.evaluations.length, 2);
   assert.equal(updated.score, 6);
@@ -67,7 +74,8 @@ test("La vista previa se invalida si el riesgo cambia y el rol sin permiso no pu
   const url = await conversation(base, 3);
   assert.equal((await (await ask(url, 3, command)).json()).message.mode, "action-preview");
   const direct = await fetch(`${base}/api/risks/${risk.id}/evaluate`, post(3, {
-    likelihood: 2, impact: 2, note: "Cambió la valoración antes de confirmar el chat." }));
+    likelihood: 2, impact: 2, methodId: risk.methodId, assessmentStage: risk.assessmentStage,
+    note: "Cambió la valoración antes de confirmar el chat." }));
   assert.equal(direct.status, 200);
   const stale = await ask(url, 3, "Confirmar evaluación");
   assert.equal((await stale.json()).message.mode, "action-guidance");
