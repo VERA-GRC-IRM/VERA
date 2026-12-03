@@ -23,7 +23,14 @@ const request = async (path, options = {}) => {
   return data;
 };
 
+// Auditorías visibles para el rol; las usan las pantallas de consulta.
 export const getPlanningAudits = async () => {
+  const data = await request("/audits");
+  return data.proposals;
+};
+
+// Tablero de propuestas del módulo de Planificación (el Auditor recibe 403).
+export const getPlanningBoard = async () => {
   const data = await request("");
   return data.proposals;
 };

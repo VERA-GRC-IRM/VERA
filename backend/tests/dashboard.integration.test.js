@@ -74,7 +74,7 @@ test("HU-07: dashboard data is authenticated and scoped according to the user's 
     assert.equal((await fetch(`${baseUrl}/api/dashboard?${invalid}`, json(tokenFor(5)))).status, 400);
   }
 
-  const auditorPlanningResponse = await fetch(`${baseUrl}/api/planning`, json(tokenFor(5)));
+  const auditorPlanningResponse = await fetch(`${baseUrl}/api/planning/audits`, json(tokenFor(5)));
   const auditorPlanning = await auditorPlanningResponse.json();
   assert.ok(auditorPlanning.proposals.every((item) => item.responsibleId === 5));
   const auditorActiveResponse = await fetch(`${baseUrl}/api/planning/active`, json(tokenFor(5)));

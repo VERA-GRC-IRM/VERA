@@ -8,6 +8,7 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 export const SNAPSHOT_MODULES = [
   { id: "dashboard", label: "Panel de Portafolio", path: "/api/dashboard", link: "/dashboard" },
   { id: "planning", label: "Planificación", path: "/api/planning", link: "/planificacion", listKey: "proposals" },
+  { id: "planningAudits", label: "Auditorías (consulta)", path: "/api/planning/audits", link: "/auditorias-activas", listKey: "proposals" },
   { id: "activeAudits", label: "Auditorías activas", path: "/api/planning/active", link: "/auditorias-activas", listKey: "audits" },
   { id: "risks", label: "Riesgos", path: "/api/risks/", link: "/riesgos", listKey: "risks" },
   { id: "riskOwners", label: "Responsables autorizados", path: "/api/risks/owners", link: "/riesgos", listKey: "owners" },

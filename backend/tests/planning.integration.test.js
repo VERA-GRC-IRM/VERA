@@ -337,3 +337,26 @@ test("HU-09: risk is derived from probability and impact; approved audits follow
     assert.equal(editClosed.status, 409);
   });
 });
+
+test("HU-056: el Auditor no abre el tablero de Planificación y los demás roles conservan su acceso", async (context) => {
+  await withServer(context, async (baseUrl) => {
+    const auditor = tokenFor(5);
+
+    // El Auditor queda fuera del tablero de Planificación.
+    assert.equal((await fetch(`${baseUrl}/api/planning`, json(auditor))).status, 403);
+
+    // Super Admin, Director, Gerente y Jefatura siguen entrando.
+    for (const id of [1, 2, 3, 4]) {
+      assert.equal((await fetch(`${baseUrl}/api/planning`, json(tokenFor(id)))).status, 200);
+    }
+
+    // El Auditor conserva la consulta de sus auditorías en las demás pantallas.
+    const audits = await fetch(`${baseUrl}/api/planning/audits`, json(auditor));
+    assert.equal(audits.status, 200);
+    assert.ok(Array.isArray((await audits.json()).proposals));
+
+    // Sin sesión no se consulta nada.
+    const anonymous = await fetch(`${baseUrl}/api/planning/audits`);
+    assert.ok([401, 403].includes(anonymous.status));
+  });
+});

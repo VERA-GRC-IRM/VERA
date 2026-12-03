@@ -3,7 +3,7 @@ const router = express.Router();
 
 const { verifyToken } = require("../middleware/authMiddleware");
 const { allowRoles } = require("../middleware/roleMiddleware");
-const { AUDIT_PROPOSAL_CREATE_ROLES, AUDIT_PROPOSAL_DELETE_ROLES, PLANNING_APPROVE_ROLES } = require("../config/roles");
+const { AUDIT_PROPOSAL_CREATE_ROLES, AUDIT_PROPOSAL_DELETE_ROLES, PLANNING_APPROVE_ROLES, PLANNING_VIEW_ROLES } = require("../config/roles");
 const {
   listProposals,
   searchPlanningAudits,
@@ -25,8 +25,11 @@ const { parseAuditFilters } = require("../services/auditSearch");
 const { buildPortfolioReport, reportToCsv } = require("../services/portfolioReportService");
 const { reportToPdf } = require("../services/portfolioPdfService");
 
-// Todos los usuarios con sesión pueden consultar el tablero.
-router.get("/", verifyToken, listProposals);
+// Tablero del módulo de Planificación: Auditor queda excluido.
+router.get("/", verifyToken, allowRoles(...PLANNING_VIEW_ROLES), listProposals);
+// Lista de auditorías visibles para pantallas que no son Planificación (Riesgos,
+// Controles, Evidencias, Trimestres, Auditorías activas). Mismo alcance por rol de siempre.
+router.get("/audits", verifyToken, listProposals);
 router.get("/search", verifyToken, searchPlanningAudits);
 router.get("/report", verifyToken, async (req, res, next) => {
   try {
