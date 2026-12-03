@@ -11,6 +11,7 @@
 .secondary-action {
   border-radius: 8px;
   padding: 11px 16px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -18,6 +19,8 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease,
+    box-shadow .16s ease, transform .16s ease, filter .16s ease;
 }
 
 .primary-action {
@@ -32,8 +35,9 @@
   color: light-dark(#49606d, var(--vera-text-muted));
 }
 
-.primary-action:hover:not(:disabled) { filter: brightness(1.08); }
-.secondary-action:hover:not(:disabled) { border-color: var(--vera-accent); background: var(--vera-accent-soft); color: var(--vera-text-strong); }
+.primary-action:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.secondary-action:hover:not(:disabled) { border-color: var(--vera-accent); background: var(--vera-accent-soft); color: var(--vera-text-strong); transform: translateY(-1px); }
+.primary-action:active:not(:disabled), .secondary-action:active:not(:disabled) { transform: translateY(0); }
 .primary-action:focus-visible, .secondary-action:focus-visible,
 .governance-continue:focus-visible, .governance-tabs button:focus-visible {
   outline: 3px solid var(--vera-focus);
@@ -497,8 +501,25 @@
 }
 
 .actions-modal .actions-modal-close:hover,
-.actions-modal .actions-modal-close:focus-visible {
+.actions-modal .actions-modal-close:focus-visible,
+.actions-modal .modal-close:hover,
+.actions-modal .modal-close:focus-visible {
   background: light-dark(#edf6f7, var(--vera-success-soft)) !important;
+}
+
+.actions-modal .modal-close {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: light-dark(#657483, var(--vera-text-muted)) !important;
+  box-shadow: none !important;
 }
 
 .planning-card-actions button.reject-action {
@@ -1368,6 +1389,7 @@
   display: grid;
   place-items: center;
 }
+.modal-close svg { width: 16px; height: 16px; }
 
 .audit-risks-module { color: light-dark(#344451, var(--vera-text-strong)); }
 .governance-panel-heading, .audit-risk-filters, .audit-risk-summary {

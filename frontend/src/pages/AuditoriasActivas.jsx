@@ -37,6 +37,32 @@ const FINDING_SEVERITIES = [
   ["LOW", "Baja"], ["MEDIUM", "Media"], ["HIGH", "Alta"], ["CRITICAL", "Crítica"]
 ];
 
+const csvCell = (value) => {
+  const raw = String(value ?? "");
+  const safe = /^[\s]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
+const auditContextCsvRows = (context) => {
+  const { audit, groups } = context;
+  const rows = [["Auditoría", audit.id, audit.title, audit.status,
+    [audit.objective, audit.startDate && `Inicio: ${audit.startDate}`, audit.endDate && `Fin: ${audit.endDate}`].filter(Boolean).join(" · "),
+    audit.responsible, audit.area]];
+  (groups.risks || []).forEach((risk) => rows.push(["Riesgo", risk.id, risk.title, risk.status || risk.level,
+    [risk.description, risk.likelihood != null && `Probabilidad: ${risk.likelihood}`, risk.impact != null && `Impacto: ${risk.impact}`].filter(Boolean).join(" · "),
+    risk.ownerName, audit.title]));
+  (groups.controls || []).forEach((control) => rows.push(["Control", control.id, control.title, control.effectiveness ?? "Sin evaluar",
+    [control.description, control.type, control.frequency].filter(Boolean).join(" · "), control.ownerName,
+    (control.riskIds || []).join(", ")]));
+  (groups.findings || []).forEach((finding) => rows.push(["Hallazgo", finding.id, finding.title, finding.status || finding.severity,
+    [finding.description, finding.severity].filter(Boolean).join(" · "), finding.responsibleName,
+    [finding.riskId && `Riesgo ${finding.riskId}`, finding.controlId && `Control ${finding.controlId}`].filter(Boolean).join(", ")]));
+  (groups.evidence || []).forEach((item) => rows.push(["Evidencia", item.id, item.title, item.evidenceType || "Registrada",
+    [item.description, item.file?.name].filter(Boolean).join(" · "), item.author?.name,
+    `${item.entityType || "Registro"} ${item.entityId || ""}`.trim()]));
+  return rows;
+};
+
 const initialWorkflowStep = (audit) => {
   if (audit?.workflowStep) return audit.workflowStep;
   if (audit?.status === "CLOSED") return "report";
@@ -233,6 +259,29 @@ function AuditoriasActivas() {
   const linkedControls = currentContext?.groups.controls || [];
   const linkedEvidence = currentContext?.groups.evidence || [];
   const linkedFindings = currentContext?.groups.findings || [];
+
+  const downloadAuditCsv = () => {
+    if (!currentContext) return;
+    try {
+      const headers = ["Tipo", "ID", "Nombre", "Estado", "Detalle", "Responsable", "Relación"];
+      const content = `\uFEFF${[headers, ...auditContextCsvRows(currentContext)]
+        .map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
+      const blobUrl = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      const fileId = String(currentContext.audit.auditFolio || currentContext.audit.folio || currentContext.audit.id)
+        .replace(/[^\w.-]+/g, "-").toLowerCase();
+      link.href = blobUrl;
+      link.download = `vera-expediente-${fileId}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      setError("");
+      setMessage("CSV del expediente descargado.");
+    } catch {
+      setError("No se pudo preparar el CSV. Intenta de nuevo.");
+    }
+  };
 
   const runTransition = async (id, action, successMessage) => {
     setBusyId(id);
@@ -748,7 +797,9 @@ function AuditoriasActivas() {
                         <h3>Reporte del expediente</h3>
                         <p>{currentContext.audit.title} · {currentContext.audit.status} · {currentContext.audit.area}</p>
                         <p>{linkedRisks.length} riesgos · {linkedControls.length} controles · {linkedFindings.length} hallazgos · {linkedEvidence.length} evidencias vinculadas.</p>
-                        <button type="button" className="secondary-action" onClick={() => navigate(`/auditorias-activas/${encodeURIComponent(selectedAudit.id)}`)}>Ver reporte y descargar CSV o PDF</button>
+                        <button type="button" className="secondary-action" onClick={downloadAuditCsv}>
+                          <Download size={16} aria-hidden="true" /> Descargar CSV del expediente
+                        </button>
                       </section>}
                       {currentContextError && <p role="alert">No se pudieron cargar las relaciones: {currentContextError}</p>}
                       {activeTab !== "activity" && !currentContext && !currentContextError && <p role="status">Cargando expediente...</p>}
