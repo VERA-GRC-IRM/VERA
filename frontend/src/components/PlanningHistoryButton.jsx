@@ -78,7 +78,7 @@ function PlanningHistoryButton({ proposal, compact = false }) {
   };
 
   return <>
-    <button type="button" className={compact ? "table-action" : "history-open-button"} onClick={() => { setOpen(true); load(); }}>
+    <button type="button" className={compact ? "table-action" : "history-open-button secondary-action"} onClick={() => { setOpen(true); load(); }}>
       <MessageSquareText size={compact ? 15 : 16} aria-hidden="true" />{compact ? "Bitácora" : "Historial y comentarios"}
     </button>
     {open && <div className="history-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>

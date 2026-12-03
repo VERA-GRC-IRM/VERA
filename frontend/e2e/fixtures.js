@@ -15,12 +15,17 @@ export const dashboardSummary = (role = "DIRECTOR") => {
       { status: "CLOSED", count: 0 },
       { status: "REJECTED", count: 0 }
     ],
-    riskMatrix: [1, 2, 3].map((likelihood) => [1, 2, 3].map((impact) => ({
-      likelihood,
-      impact,
-      risk: likelihood * impact <= 2 ? "Bajo" : likelihood * impact <= 4 ? "Medio" : "Alto",
-      count: likelihood === 3 && impact === 2 ? 1 : 0
-    }))),
+    riskAssessment: { linkedRiskCount: 0,
+      inherent: { assessedCount: 0, otherMethodCount: 0, highOrCriticalCount: 0,
+        matrix: ["Remota", "Poco probable", "Probable", "Altamente probable", "Inminente"].map((likelihoodLabel, row) =>
+          ["Menor", "Bajo", "Moderado", "Alto", "Crítico"].map((impactLabel, column) => ({
+            likelihood: row + 1, likelihoodLabel, impact: column + 1, impactLabel,
+            level: [["Bajo","Bajo","Bajo","Bajo","Bajo"],["Bajo","Bajo","Bajo","Moderado","Moderado"],
+              ["Bajo","Bajo","Moderado","Alto","Alto"],["Bajo","Moderado","Alto","Alto","Crítico"],
+              ["Bajo","Moderado","Alto","Crítico","Crítico"]][row][column], count: 0
+          }))) },
+      residual: { levels: ["Bajo", "Moderado", "Alto", "Crítico"].map((level) => ({ level, count: 0 })),
+        calculatedCount: 0, reviewRequiredCount: 0, notAssessedCount: 0 } },
     pendingItems: [{ id: "AUD-TEST", title: "Auditoría de prueba", area: "Operaciones", status: auditor ? "ACTIVE" : "OPEN", risk: "Alto", quarter: "Q2", year: 2026, progress: 20 }],
     permissions: { canCreate: ["SUPER_ADMIN", "GERENTE", "JEFATURA"].includes(role),
       canApprove: ["SUPER_ADMIN", "GERENTE"].includes(role),

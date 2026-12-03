@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { getDashboardForUser } = require("../services/dashboardService");
+const { METHOD_ID, MATRIX_VERSION, controlFingerprint } = require("../config/riskCalculationMethod");
 
 const proposals = [
   { id: "OPEN-OWNED", title: "Mi propuesta", area: "Operaciones", status: "OPEN", responsibleId: 5, risk: "Alto", likelihood: 3, impact: 2, progress: 0, quarter: "Q2", year: 2026 },
@@ -9,21 +10,20 @@ const proposals = [
   { id: "OPEN-OTHER", title: "Otra propuesta", area: "Legal", status: "OPEN", responsibleId: null, risk: "Bajo", likelihood: 1, impact: 1, progress: 0, quarter: "Q3", year: 2026 }
 ];
 
-test("dashboard metrics and matrix match visible proposal state", () => {
+test("dashboard risk summary is based on linked risk records, not proposal probability and impact", () => {
   const dashboard = getDashboardForUser({ id: 2, role: "DIRECTOR" }, proposals);
   assert.deepEqual(dashboard.metrics, {
     total: 4,
     pending: 2,
     active: 1,
     openFindings: 0,
-    highRisk: 2,
+    highRisk: 0,
     averageProgress: 70
   });
   assert.equal(dashboard.statusCounts.find(({ status }) => status === "CLOSED").count, 1);
-  assert.equal(dashboard.riskMatrix.length, 3);
-  assert.equal(dashboard.riskMatrix[1][2].risk, "Alto");
-  assert.equal(dashboard.riskMatrix[1][2].count, 1);
-  assert.equal(dashboard.riskMatrix.flat().reduce((total, cell) => total + cell.count, 0), 1);
+  assert.equal(dashboard.riskAssessment.linkedRiskCount, 0);
+  assert.equal(dashboard.riskAssessment.inherent.matrix.length, 5);
+  assert.equal(dashboard.riskAssessment.inherent.matrix.flat().reduce((total, row) => total + row.count, 0), 0);
   assert.equal(dashboard.permissions.canApprove, false);
 });
 
@@ -33,12 +33,36 @@ test("auditor dashboard metrics and pending items exclude unassigned records", (
   assert.equal(dashboard.metrics.total, 2);
   assert.equal(dashboard.metrics.pending, 1);
   assert.equal(dashboard.metrics.active, 1);
-  assert.equal(dashboard.metrics.highRisk, 1);
+  assert.equal(dashboard.metrics.highRisk, 0);
   assert.equal(dashboard.metrics.averageProgress, 40);
   assert.deepEqual(dashboard.pendingItems.map(({ id }) => id).sort(), ["ACTIVE-OWNED", "OPEN-OWNED"]);
   assert.equal(dashboard.permissions.canCreate, false);
   assert.equal(dashboard.permissions.canApprove, false);
-  assert.ok(dashboard.riskMatrix.flat().every((cell) => cell.count === 0 || (cell.likelihood === 2 && cell.impact === 3)));
+  assert.equal(dashboard.riskAssessment.linkedRiskCount, 0);
+});
+
+test("dashboard classifies current 5x5 inherent risks and calculates residual risk only from a current control assessment", () => {
+  const audit = { ...proposals[1] };
+  const risk = { id: "RSK-5X5", linkedAuditId: audit.id, methodId: METHOD_ID,
+    assessmentStage: "INHERENT", matrixVersion: MATRIX_VERSION, likelihood: 5, impact: 5,
+    level: "Crítico", evaluations: [{ version: 1, methodId: METHOD_ID,
+      assessmentStage: "INHERENT", matrixVersion: MATRIX_VERSION }] };
+  const control = { id: "CTL-1", title: "Revisión", riskIds: [risk.id], type: "DETECTIVE",
+    frequency: "Monthly", status: "ACTIVE", ownerId: 3, effectiveness: 3,
+    evaluations: [{ version: 1, rating: 3 }] };
+  control.riskAssessments = [{ riskId: risk.id, vulnerability: "Moderado", version: 1,
+    basedOn: { riskEvaluationVersion: 1, controlFingerprint: controlFingerprint(control),
+      methodId: METHOD_ID, matrixVersion: MATRIX_VERSION } }];
+  const dashboard = getDashboardForUser({ id: 2, role: "DIRECTOR" }, [audit], [], { period: "all" }, {
+    risks: [risk, { ...risk, id: "RSK-OUTSIDE", linkedAuditId: "OTHER-AUDIT" }], controls: [control]
+  });
+  assert.equal(dashboard.riskAssessment.linkedRiskCount, 1);
+  assert.equal(dashboard.riskAssessment.inherent.matrix[4][4].count, 1);
+  assert.equal(dashboard.riskAssessment.inherent.assessedCount, 1);
+  assert.equal(dashboard.riskAssessment.inherent.highOrCriticalCount, 1);
+  assert.equal(dashboard.metrics.highRisk, 1);
+  assert.equal(dashboard.riskAssessment.residual.levels.find(({ level }) => level === "Moderado").count, 1);
+  assert.equal(dashboard.riskAssessment.residual.calculatedCount, 1);
 });
 
 test("roles receive distinct copy and quick-action permissions", () => {

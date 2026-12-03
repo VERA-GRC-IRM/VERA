@@ -114,7 +114,7 @@ function MetodosRiesgo() {
           {previewForm.stage === "RESIDUAL" && <label>Evidencia de controles declarada<textarea value={previewForm.controlEvidenceNote} onChange={(event) => setPreviewForm({ ...previewForm, controlEvidenceNote: event.target.value })} /></label>}
           {previewForm.stage === "TARGET" && <label>Supuesto de tratamiento<textarea value={previewForm.treatmentAssumption} onChange={(event) => setPreviewForm({ ...previewForm, treatmentAssumption: event.target.value })} /></label>}</div>
           <button type="button" onClick={runPreview} disabled={busy}>Calcular vista previa</button>
-          {preview && <p role="status"><b>Resultado: {preview.level}</b> · {preview.likelihood} × {preview.impact}. No aprobado ni persistido.</p>}
+          {preview && <p role="status"><b>Resultado: {preview.level}</b> · Probabilidad {preview.likelihood} · Impacto {preview.impact}. No aprobado ni persistido.</p>}
         </section>
         {revisions.length > 0 && <section className="method-revisions"><h2>Historial inmutable</h2><ol>{[...revisions].reverse().map((record) => <li key={record.id}>
           <b>Revisión {record.revision} · {record.version}</b><span>{dateFor(record.createdAt)} · {record.createdBy?.username}</span>

@@ -1461,7 +1461,8 @@ test("Copiloto: conserva la conversación al navegar y cerrar el panel", async (
   await page.route("**/api/dashboard", (route) => route.fulfill({ json: {
     role: "AUDITOR", scopeLabel: "Mis auditorías", title: "Panel de auditorías", permissions: { canCreate: false, canApprove: false },
     metrics: { total: 0, pending: 0, active: 0, highRisk: 0, openFindings: 0, averageProgress: 0 },
-    statusCounts: [], riskMatrix: [], pendingItems: []
+    statusCounts: [], riskAssessment: { linkedRiskCount: 0, inherent: { matrix: [], assessedCount: 0, otherMethodCount: 0 },
+      residual: { levels: [], calculatedCount: 0, reviewRequiredCount: 0, notAssessedCount: 0 } }, pendingItems: []
   } }));
   const requests = [];
   await page.route("**/api/assistant/ask", async (route) => {

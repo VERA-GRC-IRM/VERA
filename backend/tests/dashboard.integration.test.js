@@ -53,7 +53,9 @@ test("HU-07: dashboard data is authenticated and scoped according to the user's 
   assert.equal(auditorDashboard.permissions.canApprove, false);
   assert.equal(auditorDashboard.metrics.total, 1);
   assert.equal(auditorDashboard.metrics.active, 1);
-  assert.equal(auditorDashboard.riskMatrix.flat().reduce((sum, cell) => sum + cell.count, 0), 1);
+  assert.equal(auditorDashboard.riskAssessment.linkedRiskCount, 0);
+  assert.equal(auditorDashboard.riskAssessment.inherent.matrix.flat().reduce((sum, cell) =>
+    sum + cell.count, 0), 0);
 
   const quarterResponse = await fetch(`${baseUrl}/api/dashboard?period=quarter&year=2026&quarter=Q2`, json(tokenFor(5)));
   assert.equal(quarterResponse.status, 200);
@@ -61,7 +63,7 @@ test("HU-07: dashboard data is authenticated and scoped according to the user's 
   assert.deepEqual(quarterDashboard.selectedPeriod, { period: "quarter", year: 2026, quarter: "Q2" });
   assert.equal(quarterDashboard.metrics.total, 1);
   assert.equal(quarterDashboard.metrics.active, 1);
-  assert.equal(quarterDashboard.riskMatrix.flat().reduce((sum, cell) => sum + cell.count, 0), 1);
+  assert.equal(quarterDashboard.riskAssessment.linkedRiskCount, 0);
   const emptyQuarter = await fetch(`${baseUrl}/api/dashboard?period=quarter&year=2026&quarter=Q3`, json(tokenFor(5)));
   assert.equal((await emptyQuarter.json()).metrics.total, 0);
   const firstSemester = await fetch(`${baseUrl}/api/dashboard?period=semester&year=2026&semester=1`, json(tokenFor(5)));
@@ -88,7 +90,7 @@ test("HU-07: dashboard data is authenticated and scoped according to the user's 
   assert.ok(directorDashboard.metrics.total > auditorDashboard.metrics.total);
   assert.equal(directorDashboard.permissions.canApprove, false);
   assert.ok(directorDashboard.statusCounts.some((entry) => entry.status === "OPEN" && entry.count > 0));
-  assert.equal(directorDashboard.riskMatrix.flat().reduce((sum, cell) => sum + cell.count, 0), 1);
+  assert.equal(directorDashboard.riskAssessment.linkedRiskCount, 0);
 });
 
 test("HU-07/HU-09: el panel toma hallazgos reales del expediente asignado", async (context) => {
@@ -143,9 +145,11 @@ test("HU-07/HU-09: el panel toma hallazgos reales del expediente asignado", asyn
   }))).status, 201);
   const dashboard = await fetch(`${base}/api/dashboard`, json(tokenFor(5)));
   assert.equal(dashboard.status, 200);
-  assert.equal((await dashboard.json()).metrics.openFindings, 1);
+  const auditorDashboard = await dashboard.json();
+  assert.equal(auditorDashboard.metrics.openFindings, 1);
   const directorDashboard = await fetch(`${base}/api/dashboard`, json(tokenFor(2)));
-  assert.equal((await directorDashboard.json()).metrics.openFindings, 2);
+  const directorSummary = await directorDashboard.json();
+  assert.equal(directorSummary.metrics.openFindings, 2);
   const visible = await fetch(`${base}/api/findings`, json(tokenFor(5)));
   const visibleFindings = (await visible.json()).findings;
   assert.ok(visibleFindings.some((item) => item.id === finding.id));

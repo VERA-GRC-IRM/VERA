@@ -42,9 +42,12 @@ const handleRiskEvaluation = async (user, question, thread) => {
       return response("El riesgo cambió desde la vista previa. Revísalo antes de pedir la evaluación de nuevo.");
     }
     const risk = await evaluateRiskForUser(user, draft.id, draft.assessment, draft.version);
-    const scoreMax = risk.methodId === METHOD_ID ? 25 : 9;
-    return response(`Quedó evaluado «${risk.title}»: ${risk.level} (${risk.score}/${scoreMax}). La justificación, responsable y fecha se registraron en la bitácora.`,
-      "action-executed", { actionOutcome: { id: risk.id, level: risk.level, score: risk.score,
+    const resultLabel = risk.methodId === METHOD_ID
+      ? `${risk.level} · riesgo inherente · ${risk.matrixVersion}`
+      : `${risk.level} · evaluación histórica ${risk.score}/9`;
+    return response(`Quedó evaluado «${risk.title}»: ${resultLabel}. La justificación, responsable y fecha se registraron en la bitácora.`,
+      "action-executed", { actionOutcome: { id: risk.id, level: risk.level,
+        ...(risk.methodId === METHOD_ID ? {} : { score: risk.score }),
         methodId: risk.methodId, assessmentStage: risk.assessmentStage, matrixVersion: risk.matrixVersion } });
   }
   const command = parseRiskCommand(question);
@@ -68,8 +71,10 @@ const handleRiskEvaluation = async (user, question, thread) => {
       impact: command.impact, note: assessment.data.note, methodId: assessment.data.methodId,
       assessmentStage: assessment.data.assessmentStage },
     expiresAt: new Date(Date.now() + 5 * 60_000).toISOString() };
-  const scoreMax = assessment.data.methodId === METHOD_ID ? 25 : 9;
-  return response(`Revisa antes de ejecutar: evaluar «${record.title}» (${record.id}) con probabilidad ${command.likelihood} e impacto ${command.impact}. Resultado: ${assessment.data.level} (${assessment.data.score}/${scoreMax}). Justificación: ${assessment.data.note}. Escribe «Confirmar evaluación» en los próximos cinco minutos; cualquier otra pregunta descarta esta vista previa.`,
+  const resultLabel = assessment.data.methodId === METHOD_ID
+    ? `${assessment.data.level} · riesgo inherente · ${assessment.data.matrixVersion}`
+    : `${assessment.data.level} · evaluación histórica ${assessment.data.score}/9`;
+  return response(`Revisa antes de ejecutar: evaluar «${record.title}» (${record.id}) con probabilidad ${command.likelihood} e impacto ${command.impact}. Resultado: ${resultLabel}. Justificación: ${assessment.data.note}. Escribe «Confirmar evaluación» en los próximos cinco minutos; cualquier otra pregunta descarta esta vista previa.`,
     "action-preview", { actionDraft: draft });
 };
 

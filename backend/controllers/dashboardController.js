@@ -32,7 +32,10 @@ const getDashboard = async (req, res) => {
     projectVisibleRiskRelations(req.user, risks, controls, findings, allProposals)
   ]);
   const visibleFindings = related.findings;
-  res.json(getDashboardForUser(req.user, proposals, visibleFindings, selectedPeriod));
+  res.json(getDashboardForUser(req.user, proposals, visibleFindings, selectedPeriod, {
+    risks: related.risks,
+    controls: related.controls
+  }));
 };
 
 module.exports = { getDashboard };

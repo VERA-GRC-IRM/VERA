@@ -68,6 +68,6 @@ test("HU-07/HU-09/HU-22/HU-23 use the Supabase planning source across API reques
   assert.equal(dashboard.status, 200);
   const summary = await dashboard.json();
   assert.equal(summary.metrics.active, 1);
-  assert.equal(summary.riskMatrix.flat().reduce((sum, cell) => sum + cell.count, 0), 1);
+  assert.equal(summary.riskAssessment.linkedRiskCount, 0);
   assert.equal(stored.get(created.id).payload.status, "ACTIVE");
 });

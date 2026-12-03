@@ -9,6 +9,7 @@ const app = require("../server");
 const { startTestServer } = require("./helpers/testServer");
 const { reportToCsv } = require("../services/portfolioReportService");
 const { reportToPdf } = require("../services/portfolioPdfService");
+const evidenceRepository = require("../repositories/evidenceRepository");
 
 const pdfText = async (bytes) => {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -45,6 +46,7 @@ test("RF-29: report includes linked facts and filtered CSV with UTF-8 headings",
   const riskResponse = await fetch(`${base}/api/risks`, auth(3, "POST", {
     title: `Riesgo de reporte ${Date.now()}`, description: "La falta de control puede generar incidencias.",
     area: "Operaciones", ownerId: 5, linkedAuditId: proposal.id, likelihood: 3, impact: 2,
+    methodId: "vera-5x5-baseline-v1", assessmentStage: "INHERENT",
     note: "Se detectó una exposición durante la revisión reciente."
   }));
   assert.equal(riskResponse.status, 201);
@@ -62,6 +64,9 @@ test("RF-29: report includes linked facts and filtered CSV with UTF-8 headings",
     rootCause: "El procedimiento no registra la segunda revisión requerida.", severity: "MEDIUM"
   }));
   assert.equal(findingResponse.status, 201);
+  const evidence = evidenceRepository.create({ title: "Acta de revisión", description: "Evidencia sintética del expediente.",
+    evidenceType: "DOCUMENT", entityType: "AUDIT", entityId: proposal.id,
+    author: { id: 3, name: "Gerente" }, file: { mime: "application/pdf", size: 2048 } });
 
   const query = `q=${encodeURIComponent(proposal.id)}`;
   const response = await fetch(`${base}/api/planning/report?${query}`, auth(3));
@@ -73,6 +78,7 @@ test("RF-29: report includes linked facts and filtered CSV with UTF-8 headings",
   assert.deepEqual(report.rows[0].risks.map((item) => item.id), [risk.id]);
   assert.deepEqual(report.rows[0].controls.map((item) => item.id), [control.id]);
   assert.equal(report.rows[0].findings.length, 1);
+  assert.deepEqual(report.rows[0].evidence.map((item) => item.id), [evidence.id]);
   assert.equal(report.rows[0].audit.plannedHours, 40);
   assert.equal(report.rows[0].audit.executedHours, 12.5);
   assert.equal(report.indicators.plannedHours, 40);
@@ -98,20 +104,39 @@ test("RF-29: report includes linked facts and filtered CSV with UTF-8 headings",
   assert.equal(excelResponse.headers.get("cache-control"), "no-store");
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(Buffer.from(await excelResponse.arrayBuffer()));
-  assert.equal(workbook.getWorksheet("Resumen").getCell("B4").value, 1);
-  assert.equal(workbook.getWorksheet("Resumen").getCell("A11").value, "Versión del contrato BI");
-  assert.equal(workbook.getWorksheet("Resumen").getCell("B11").value, 1);
+  const executiveSummary = workbook.getWorksheet("Resumen ejecutivo");
+  assert.equal(executiveSummary.getCell("A8").value, 1);
+  assert.equal(executiveSummary.getCell("C8").value, 1);
+  assert.equal(executiveSummary.getCell("E8").value, 1);
+  assert.equal(executiveSummary.getCell("G8").value, 1);
+  assert.equal(executiveSummary.getCell("A12").value, 1);
+  assert.equal(executiveSummary.getCell("C12").value, 40);
+  assert.equal(executiveSummary.getCell("E12").value, 12.5);
+  assert.equal(executiveSummary.getCell("G12").value, 1);
+  assert.match(executiveSummary.getCell("A17").value, /Cómo usar este libro/iu);
   const excelRows = workbook.getWorksheet("Auditorías");
-  assert.equal(excelRows.rowCount, 2);
-  assert.equal(excelRows.getCell("A2").value, proposal.id);
-  assert.equal(excelRows.getCell("S2").value, 40);
-  assert.equal(excelRows.getCell("T2").value, 12.5);
-  assert.ok(excelRows.getCell("O2").value.includes(risk.id));
+  assert.equal(excelRows.getCell("A4").value, "ID auditoría");
+  assert.equal(excelRows.getCell("A5").value, proposal.id);
+  assert.equal(excelRows.getCell("S5").value, 40);
+  assert.equal(excelRows.getCell("T5").value, 12.5);
+  assert.ok(excelRows.getCell("O5").value.includes(risk.id));
+  assert.equal(workbook.getWorksheet("Riesgos").getCell("B5").value, risk.id);
+  assert.equal(workbook.getWorksheet("Riesgos").getCell("C5").value, risk.title);
+  assert.equal(workbook.getWorksheet("Riesgos").getCell("I5").value, "");
+  assert.equal(workbook.getWorksheet("Riesgos").getCell("I4").value, "Puntuación histórica");
+  assert.equal(workbook.getWorksheet("Controles").getCell("B5").value, control.id);
+  assert.equal(workbook.getWorksheet("Hallazgos").getCell("B5").value,
+    report.rows[0].findings[0].id);
+  assert.equal(workbook.getWorksheet("Evidencias").getCell("B5").value, evidence.id);
+  assert.equal(workbook.getWorksheet("Evidencias").getCell("C5").value, evidence.title);
+  assert.ok(workbook.getWorksheet("Auditorías").getTable("VERA_Audit_Detail"));
+  assert.ok(workbook.getWorksheet("Riesgos").getTable("VERA_Risk_Detail"));
   assert.equal(workbook.getWorksheet("BI_Audits").getCell("A2").value, proposal.id);
   assert.equal(workbook.getWorksheet("BI_Risks").getCell("B2").value, risk.id);
   assert.equal(workbook.getWorksheet("BI_Controls").getCell("B2").value, control.id);
   assert.equal(workbook.getWorksheet("BI_Findings").getCell("B2").value,
     report.rows[0].findings[0].id);
+  assert.equal(workbook.getWorksheet("BI_Evidence").getCell("B2").value, evidence.id);
   assert.equal(workbook.getWorksheet("BI_Audits").getCell("O2").value, 12.5);
   const pdfResponse = await fetch(`${base}/api/planning/report?${query}&format=pdf`, auth(3));
   assert.equal(pdfResponse.status, 200);
@@ -161,7 +186,8 @@ test("RF-29: auditor sees only assigned records; empty and invalid filters are e
   const emptyXlsx = await fetch(`${base}/api/planning/report?q=no-existe-ninguna-auditoria&format=xlsx`, auth(3));
   const emptyWorkbook = new ExcelJS.Workbook();
   await emptyWorkbook.xlsx.load(Buffer.from(await emptyXlsx.arrayBuffer()));
-  assert.equal(emptyWorkbook.getWorksheet("Auditorías").rowCount, 1);
+  assert.equal(emptyWorkbook.getWorksheet("Auditorías").getCell("A5").value,
+    "Sin registros para los filtros seleccionados.");
   assert.equal(emptyWorkbook.getWorksheet("BI_Audits").rowCount, 1);
   const emptyPdf = await fetch(`${base}/api/planning/report?q=no-existe-ninguna-auditoria&format=pdf`, auth(3));
   assert.equal(emptyPdf.status, 200);
@@ -226,7 +252,7 @@ test("RF-29: Excel keeps text as text and neutralizes spreadsheet formulas", asy
     }] });
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(Buffer.from(bytes));
-  assert.ok(workbook.getWorksheet("Auditorías").getCell("B2").value.startsWith("'="));
+  assert.ok(workbook.getWorksheet("Auditorías").getCell("B5").value.startsWith("'="));
 });
 
 test("HU-27: the paginated PDF keeps Spanish accents and every linked record", async () => {
