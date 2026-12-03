@@ -78,6 +78,7 @@ function AuditoriasActivas() {
   const [evidenceDescription, setEvidenceDescription] = useState("");
   const [evidenceFile, setEvidenceFile] = useState(null);
   const [evidenceSaving, setEvidenceSaving] = useState(false);
+  const [creatingEvidence, setCreatingEvidence] = useState(false);
   const [riskOwners, setRiskOwners] = useState(() => user?.role === "AUDITOR"
     ? [{ id: user.id, name: user.name || user.username || "Mi usuario" }]
     : []);
@@ -442,8 +443,8 @@ function AuditoriasActivas() {
       return;
     }
 
-    if (evidenceFile.size > 3 * 1024 * 1024) {
-      setError("El archivo supera el límite de 3 MB.");
+    if (evidenceFile.size > 50 * 1024 * 1024) {
+      setError("El archivo supera el límite de 50 MB.");
       return;
     }
 
@@ -466,6 +467,7 @@ function AuditoriasActivas() {
       setEvidenceTitle("");
       setEvidenceDescription("");
       setEvidenceFile(null);
+      setCreatingEvidence(false);
 
       await refresh();
 
@@ -969,100 +971,131 @@ function AuditoriasActivas() {
                       </>}
                       {activeTab === "evidence" && currentContext && (
                         <>
-                          <div className="evidence-section-header">
+                          <div className="governance-panel-heading">
                             <div>
                               <h3>Evidencias</h3>
-                              <p>
-                                Documentos y archivos que respaldan la auditoría.
-                              </p>
+                              <p>Documentos y archivos que respaldan la auditoría.</p>
                             </div>
 
                             {canAttachEvidence && (
-                              <span className="evidence-permission">
-                                <Upload size={14} />
-                                Permiso de carga habilitado
-                              </span>
+                              <button
+                                type="button"
+                                className="primary-action"
+                                onClick={() => setCreatingEvidence(true)}
+                              >
+                                <Plus size={16} aria-hidden="true" />
+                                Agregar evidencia
+                              </button>
                             )}
                           </div>
 
-                          {canAttachEvidence && (
-                            <form
-                              className="governance-evidence-form"
-                              onSubmit={handleEvidenceUpload}
+                          {creatingEvidence && (
+                            <div
+                              className="modal-backdrop"
+                              role="presentation"
+                              onMouseDown={(event) => {
+                                if (event.target === event.currentTarget && !evidenceSaving) {
+                                  setCreatingEvidence(false);
+                                }
+                              }}
                             >
-                              <h4>Adjuntar nuevo documento</h4>
-
-                              <label>
-                                Nombre del documento
-
-                                <input
-                                  type="text"
-                                  required
-                                  minLength={3}
-                                  maxLength={120}
-                                  value={evidenceTitle}
-                                  onChange={(event) =>
-                                    setEvidenceTitle(event.target.value)
-                                  }
-                                  placeholder="Ej. Informe de auditoría trimestral"
-                                />
-                              </label>
-
-                              <label>
-                                Descripción
-
-                                <textarea
-                                  required
-                                  minLength={10}
-                                  maxLength={1000}
-                                  value={evidenceDescription}
-                                  onChange={(event) =>
-                                    setEvidenceDescription(event.target.value)
-                                  }
-                                  placeholder="Describe el contenido y su relación con la auditoría."
-                                />
-                              </label>
-
-                              <label>
-                                Seleccionar archivo
-
-                                <input
-                                  type="file"
-                                  required
-                                  accept=".pdf,.xls,.xlsx,.doc,.docx,.csv,.png,.jpg,.jpeg,.webp,.gif"
-                                  onChange={(event) => {
-                                    const selected =
-                                      event.target.files?.[0] || null;
-
-                                    if (selected && selected.size > 3 * 1024 * 1024) {
-                                      setError("El archivo supera el límite de 3 MB.");
-                                      setEvidenceFile(null);
-                                      event.target.value = "";
-                                      return;
-                                    }
-
-                                    setError("");
-                                    setEvidenceFile(selected);
-                                  }}
-                                />
-
-                                <small>
-                                  PDF, Excel, Word, CSV e imágenes. Máximo 3 MB.
-                                </small>
-                              </label>
-
-                              <button
-                                type="submit"
-                                className="primary-action"
-                                disabled={evidenceSaving || !evidenceFile}
+                              <form
+                                className="modal-card audit-risk-form"
+                                onSubmit={handleEvidenceUpload}
                               >
-                                <Upload size={16} />
+                                <div className="modal-header">
+                                  <div>
+                                    <span className="eyebrow">EVIDENCIAS · {selectedAudit.id}</span>
+                                    <h2>Adjuntar nueva evidencia</h2>
+                                  </div>
 
-                                {evidenceSaving
-                                  ? "Cargando archivo..."
-                                  : "Adjuntar archivo"}
-                              </button>
-                            </form>
+                                  <button
+                                    type="button"
+                                    className="modal-close"
+                                    onClick={() => setCreatingEvidence(false)}
+                                    disabled={evidenceSaving}
+                                    aria-label="Cerrar"
+                                  >
+                                    <X size={20} />
+                                  </button>
+                                </div>
+
+                                <label className="full-width">
+                                  Nombre del documento
+                                  <input
+                                    required
+                                    minLength={3}
+                                    maxLength={120}
+                                    value={evidenceTitle}
+                                    onChange={(event) => setEvidenceTitle(event.target.value)}
+                                    placeholder="Ej. Informe de auditoría trimestral"
+                                  />
+                                </label>
+
+                                <label className="full-width">
+                                  Descripción
+                                  <textarea
+                                    required
+                                    minLength={10}
+                                    maxLength={1000}
+                                    rows={3}
+                                    value={evidenceDescription}
+                                    onChange={(event) =>
+                                      setEvidenceDescription(event.target.value)
+                                    }
+                                    placeholder="Describe el contenido de la evidencia."
+                                  />
+                                </label>
+
+                                <label className="full-width">
+                                  Seleccionar archivo
+                                  <input
+                                    type="file"
+                                    required
+                                    accept=".pdf,.xls,.xlsx,.doc,.docx,.csv,.png,.jpg,.jpeg,.webp,.gif"
+                                    onChange={(event) => {
+                                      const selected = event.target.files?.[0] || null;
+
+                                      if (selected && selected.size > 50 * 1024 * 1024) {
+                                        setError("El archivo supera el límite de 50 MB.");
+                                        setEvidenceFile(null);
+                                        event.target.value = "";
+                                        return;
+                                      }
+
+                                      setError("");
+                                      setEvidenceFile(selected);
+                                    }}
+                                  />
+                                  <small>PDF, Excel, Word, CSV e imágenes. Máximo 50 MB.</small>
+                                </label>
+
+                                <div className="modal-actions">
+                                  <button
+                                    type="button"
+                                    className="secondary-action"
+                                    disabled={evidenceSaving}
+                                    onClick={() => {
+                                      setCreatingEvidence(false);
+                                      setEvidenceTitle("");
+                                      setEvidenceDescription("");
+                                      setEvidenceFile(null);
+                                    }}
+                                  >
+                                    Cancelar
+                                  </button>
+
+                                  <button
+                                    type="submit"
+                                    className="primary-action"
+                                    disabled={evidenceSaving || !evidenceFile}
+                                  >
+                                    <Upload size={16} />
+                                    {evidenceSaving ? "Cargando..." : "Guardar evidencia"}
+                                  </button>
+                                </div>
+                              </form>
+                            </div>
                           )}
 
                           {linkedEvidence.length > 0 ? (

@@ -106,7 +106,7 @@ function Evidencias() {
       if (!["pdf", "xls", "xlsx", "doc", "docx", "png", "jpg", "jpeg", "webp", "csv", "txt"].includes(extension)) {
         setError("Selecciona PDF, Excel, Word, CSV, TXT o una imagen compatible."); return false;
       }
-      if (file.size > 3 * 1024 * 1024) { setError(`${file.name} supera el límite de 3 MB.`); return false; }
+      if (file.size > 50 * 1024 * 1024) { setError(`${file.name} supera el límite de 50 MB.`); return false; }
       if (keys.has(evidenceFileKey(file))) { setError("Hay archivos repetidos en el lote."); return false; }
       keys.add(evidenceFileKey(file));
     }
@@ -150,7 +150,7 @@ function Evidencias() {
   };
   const revise = async (item, file) => {
     if (!file) return;
-    if (file.size === 0 || file.size > 3 * 1024 * 1024) { setError("El archivo debe tener entre 1 byte y 3 MB."); return; }
+    if (file.size === 0 || file.size > 50 * 1024 * 1024) { setError("El archivo debe tener entre 1 byte y 50 MB."); return; }
     setRevisingId(item.id); setError("");
     try {
       await uploadEvidenceFile({ title: item.title, description: item.description,
@@ -165,7 +165,7 @@ function Evidencias() {
     <header className="dashboard-header"><div><span className="eyebrow">EXPEDIENTE DIGITAL</span><h1>Evidencias</h1><p>Organiza archivos y referencias de respaldo vinculados con riesgos, controles o auditorías.</p></div>{canCreate && (<button className="primary-action" onClick={openCreate}><Plus size={18} /> Registrar evidencia</button>)}</header>
     {message && <p className="evidence-feedback success">{message}</p>}{error && !modal && <p className="evidence-feedback error">{error}</p>}
     <div className="evidence-summary"><article><strong>{currentVersions.length}</strong><span>referencias registradas</span></article>{counts.map(({ entityType, count }) => <article key={entityType}><strong>{count}</strong><span>vinculadas a {ENTITY_LABELS[entityType].toLowerCase()}s</span></article>)}</div>
-    <div className="evidence-notice"><FileCheck2 size={19} /><p><b>Expediente privado.</b> Puedes registrar una referencia externa o cargar hasta 10 archivos PDF, DOCX, imagen, TXT, Excel o CSV de 3 MB cada uno. {import.meta.env.VITE_VERA_RESUMABLE_UPLOADS_ENABLED === "true" && "Si se interrumpe una carga, vuelve a seleccionar el mismo archivo y entidad para continuar desde las partes confirmadas. "}La consulta con IA lee texto de PDF, DOCX, TXT y CSV. Para imágenes, puedes iniciar la extracción con IA de forma explícita; los PDF escaneados aún requieren OCR de páginas. Los archivos requieren Supabase Storage configurado en el backend.</p></div>
+    <div className="evidence-notice"><FileCheck2 size={19} /><p><b>Expediente privado.</b> Puedes registrar una referencia externa o cargar hasta 10 archivos PDF, DOCX, imagen, TXT, Excel o CSV de 50 MB cada uno. {import.meta.env.VITE_VERA_RESUMABLE_UPLOADS_ENABLED === "true" && "Si se interrumpe una carga, vuelve a seleccionar el mismo archivo y entidad para continuar desde las partes confirmadas. "}La consulta con IA lee texto de PDF, DOCX, TXT y CSV. Para imágenes, puedes iniciar la extracción con IA de forma explícita; los PDF escaneados aún requieren OCR de páginas. Los archivos requieren Supabase Storage configurado en el backend.</p></div>
     {form.entityType === "AUDIT" && !canAttachToAudit && (
       <small>
         Tu cuenta puede consultar esta auditoría, pero no tiene
@@ -197,7 +197,7 @@ function Evidencias() {
         onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(event) => { event.preventDefault(); setDragging(false); if (!saving) chooseFiles(event.dataTransfer.files); }}>
-        Archivos privados (PDF, Excel, Word, CSV o imágenes; hasta 10 de 3 MB cada uno)
+        Archivos privados (PDF, Excel, Word, CSV o imágenes; hasta 10 de 50 MB cada uno)
         <input
           type="file"
           multiple

@@ -134,7 +134,7 @@ test("HU-16: carga archivo privado, vincula metadatos y firma descarga autorizad
   assert.equal(uploaded, 3);
   const tooLarge = await fetch(`${base}/api/evidence/upload?${query}`, {
     method: "POST", headers: auth(5, { "Content-Type": "application/pdf" }),
-    body: Buffer.alloc(3 * 1024 * 1024 + 1, 65)
+    body: Buffer.alloc(50 * 1024 * 1024 + 1, 65)
   });
   assert.equal(tooLarge.status, 413);
   assert.equal(uploaded, 3);

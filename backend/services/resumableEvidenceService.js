@@ -23,6 +23,236 @@ const requireEnabled = () => {
   if (!enabled()) throw fail("La carga reanudable aún no está habilitada.", 503);
 };
 
+const startTus = async (user, body = {}) => {
+  requireEnabled();
+
+  if (!RECORD_CREATE_ROLES.includes(user.role)) {
+    throw fail("Tu rol no puede registrar evidencias.", 403);
+  }
+
+  if (
+    body.entityType === "AUDIT" &&
+    !PLANNING_APPROVE_ROLES.includes(user.role)
+  ) {
+    throw fail("Tu rol no puede adjuntar archivos a auditorías.", 403);
+  }
+
+  const mime = String(body.mime || "");
+  const size = Number(body.size);
+
+  if (!evidenceStorage.MIME_EXTENSIONS[mime]) {
+    throw fail("Tipo de archivo no permitido.", 415);
+  }
+
+  if (
+    !Number.isInteger(size) ||
+    size < 1 ||
+    size > evidenceStorage.MAX_BYTES
+  ) {
+    throw fail("El archivo debe tener entre 1 byte y 50 MB.", 400);
+  }
+
+  const data = await parseEvidence(user, {
+    ...body,
+    reference: "Archivo privado almacenado en VERA"
+  });
+
+  const grant = await evidenceStorage.createTusUpload({
+    entityType: data.entityType,
+    entityId: data.entityId,
+    mime
+  });
+
+  const session = await sessions.create({
+    id: randomUUID(),
+    userId: String(user.id),
+    data,
+    mime,
+    size,
+    storagePath: grant.path,
+    mode: "tus",
+    parts: {},
+    expiresAt: new Date(
+      Date.now() + 2 * 60 * 60 * 1000
+    ).toISOString()
+  });
+
+  return {
+    id: session.id,
+    size,
+    mime,
+    expiresAt: session.expiresAt,
+    upload: grant
+  };
+};
+
+const statusTus = async (user, id) => {
+  requireEnabled();
+
+  const session = await findSession(user, id);
+
+  if (session.mode !== "tus" || !session.storagePath) {
+    throw fail("Carga TUS no encontrada.", 404);
+  }
+
+  try {
+    const file = await evidenceStorage.inspectTusUpload({
+      bucket: "vera-evidence",
+      path: session.storagePath,
+      mime: session.mime,
+      size: session.size
+    });
+
+    return {
+      id: session.id,
+      size: session.size,
+      mime: session.mime,
+      expiresAt: session.expiresAt,
+      uploaded: true
+    };
+  } catch (error) {
+    if (error.status !== 404 && error.status !== 409) {
+      throw error;
+    }
+  }
+
+  const grant = await evidenceStorage.createTusGrant(
+    session.storagePath
+  );
+
+  return {
+    id: session.id,
+    size: session.size,
+    mime: session.mime,
+    expiresAt: session.expiresAt,
+    uploaded: false,
+    upload: grant
+  };
+};
+
+const completeTus = async (user, id) => {
+  requireEnabled();
+
+  const session = await findSession(user, id);
+
+  if (session.mode !== "tus" || !session.storagePath) {
+    throw fail("Carga TUS no encontrada.", 404);
+  }
+
+  const prior = (await evidenceRepository.getAll()).find(
+    (item) => item.uploadSessionId === id
+  );
+
+  if (prior) {
+    return {
+      evidence: prior,
+      contentIndex: { status: "unknown" }
+    };
+  }
+
+  const data = await parseEvidence(user, session.data);
+
+  const file = await evidenceStorage.inspectTusUpload({
+    bucket: "vera-evidence",
+    path: session.storagePath,
+    mime: session.mime,
+    size: session.size
+  });
+
+  const author = await userRepository.findById(user.id);
+
+  let evidence;
+
+  try {
+    evidence = await evidenceRepository.create({
+      ...data,
+      file,
+      uploadSessionId: id,
+      author: {
+        id: user.id,
+        username: user.username,
+        name: author?.name || user.username,
+        role: user.role
+      }
+    });
+  } catch (error) {
+    try {
+      await evidenceStorage.remove(file);
+    } catch (cleanupError) {
+      console.error(
+        "[EVIDENCE_FILE_CLEANUP_FAILED]",
+        cleanupError.message
+      );
+    }
+
+    if (error.status === 409) {
+      const committed = (await evidenceRepository.getAll()).find(
+        (item) => item.uploadSessionId === id
+      );
+
+      if (committed) {
+        return {
+          evidence: committed,
+          contentIndex: { status: "unknown" }
+        };
+      }
+    }
+
+    throw error;
+  }
+
+  try {
+    await logActivity({
+      actor: user,
+      action: "EVIDENCE_FILE_UPLOADED",
+      details: {
+        evidenceId: evidence.id,
+        entityType: data.entityType,
+        entityId: data.entityId,
+        size: file.size,
+        mime: file.mime,
+        resumable: true
+      }
+    });
+  } catch (error) {
+    console.error("[EVIDENCE_AUDIT_PENDING]", error.message);
+  }
+
+  try {
+    const entity = await findEntity(
+      data.entityType,
+      data.entityId
+    );
+
+    if (entity) {
+      await notificationEvents.evidenceCreated(evidence, entity);
+    }
+  } catch (error) {
+    console.error("[EVIDENCE_NOTIFICATION_PENDING]", error.message);
+  }
+
+  let contentIndex = { status: "unsupported", chunks: 0, truncated: false };
+
+  if (
+    SEARCHABLE_MIME.has(file.mime) ||
+    IMAGE_MIME.has(file.mime)
+  ) {
+    contentIndex = {
+      status: "pending",
+      chunks: 0,
+      truncated: false
+    };
+  }
+
+  try {
+    await evidenceIndexCoverage.set(evidence.id, contentIndex);
+  } catch {
+    contentIndex.unavailable = true;
+  }
+
+  return { evidence, contentIndex };
+};
+
 const authorize = async (user, session) => {
   if (session.userId !== String(user.id)) throw fail("Carga no encontrada.", 404);
   if (!RECORD_CREATE_ROLES.includes(user.role)) throw fail("Tu rol no puede registrar evidencias.", 403);
@@ -42,10 +272,12 @@ const findSession = async (user, id) => {
   return session;
 };
 
-const describe = (session) => ({ id: session.id, size: session.size, mime: session.mime,
+const describe = (session) => ({
+  id: session.id, size: session.size, mime: session.mime,
   sha256: session.sha256, expiresAt: session.expiresAt,
   received: Object.keys(session.parts || {}).map(Number).sort((a, b) => a - b),
-  chunkSize: evidenceStorage.CHUNK_BYTES });
+  chunkSize: evidenceStorage.CHUNK_BYTES
+});
 
 const start = async (user, body = {}) => {
   requireEnabled();
@@ -57,13 +289,15 @@ const start = async (user, body = {}) => {
   const size = Number(body.size);
   if (!evidenceStorage.MIME_EXTENSIONS[mime]) throw fail("Tipo de archivo no permitido.", 415);
   if (!Number.isInteger(size) || size < 1 || size > evidenceStorage.MAX_BYTES) {
-    throw fail("El archivo debe tener entre 1 byte y 3 MB.", 400);
+    throw fail("El archivo debe tener entre 1 byte y 50 MB.", 400);
   }
   if (!/^[0-9a-f]{64}$/i.test(body.sha256 || "")) throw fail("Huella de archivo no válida.", 400);
   const data = await parseEvidence(user, { ...body, reference: "Archivo privado almacenado en VERA" });
-  const session = await sessions.create({ id: randomUUID(), userId: String(user.id), data,
+  const session = await sessions.create({
+    id: randomUUID(), userId: String(user.id), data,
     mime, size, sha256: body.sha256.toLowerCase(), parts: {},
-    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() });
+    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+  });
   return describe(session);
 };
 
@@ -130,14 +364,20 @@ const complete = async (user, id) => {
     throw fail("El archivo no coincide con la carga iniciada.", 409);
   }
   const data = await parseEvidence(user, session.data);
-  const file = await evidenceStorage.upload({ entityType: data.entityType, entityId: data.entityId,
-    mime: session.mime, bytes });
+  const file = await evidenceStorage.upload({
+    entityType: data.entityType, entityId: data.entityId,
+    mime: session.mime, bytes
+  });
   const author = await userRepository.findById(user.id);
   let evidence;
   try {
-    evidence = await evidenceRepository.create({ ...data, file, uploadSessionId: id,
-      author: { id: user.id, username: user.username, name: author?.name || user.username,
-        role: user.role } });
+    evidence = await evidenceRepository.create({
+      ...data, file, uploadSessionId: id,
+      author: {
+        id: user.id, username: user.username, name: author?.name || user.username,
+        role: user.role
+      }
+    });
   } catch (error) {
     try { await evidenceStorage.remove(file); }
     catch (cleanupError) { console.error("[EVIDENCE_FILE_CLEANUP_FAILED]", cleanupError.message); }
@@ -147,9 +387,14 @@ const complete = async (user, id) => {
     }
     throw error;
   }
-  try { await logActivity({ actor: user, action: "EVIDENCE_FILE_UPLOADED", details: {
-    evidenceId: evidence.id, entityType: data.entityType, entityId: data.entityId,
-    size: file.size, mime: file.mime, resumed: true } }); }
+  try {
+    await logActivity({
+      actor: user, action: "EVIDENCE_FILE_UPLOADED", details: {
+        evidenceId: evidence.id, entityType: data.entityType, entityId: data.entityId,
+        size: file.size, mime: file.mime, resumed: true
+      }
+    });
+  }
   catch (error) { console.error("[EVIDENCE_AUDIT_PENDING]", error.message); }
   try {
     const entity = await findEntity(data.entityType, data.entityId);
@@ -175,8 +420,20 @@ const cleanupExpired = async () => {
   let removed = 0;
   for (const session of expired) {
     try {
-      await evidenceStorage.removeChunks(session.id,
-        Math.ceil(session.size / evidenceStorage.CHUNK_BYTES), session.mime);
+      if (session.mode === "tus" && session.storagePath) {
+        await evidenceStorage.remove({
+          bucket: "vera-evidence",
+          path: session.storagePath
+        });
+      } else {
+        await evidenceStorage.removeChunks(
+          session.id,
+          Math.ceil(session.size / evidenceStorage.CHUNK_BYTES),
+          session.mime
+        );
+      }
+
+      await sessions.remove(session.id);
       await sessions.remove(session.id);
       removed += 1;
     } catch (error) {
@@ -186,4 +443,4 @@ const cleanupExpired = async () => {
   return { examined: expired.length, removed };
 };
 
-module.exports = { start, status, putPart, complete, cleanupExpired, describe, sha256 };
+module.exports = { start, status, putPart, complete, cleanupExpired, describe, sha256, startTus, statusTus, completeTus };
