@@ -68,7 +68,6 @@ test("Almacén privado: rechaza suplantación, UTF-8 inválido y respuestas no c
       bytes
     });
 
-  // Validaciones de entrada: no necesitan conexión con Supabase.
   await assert.rejects(
     () => upload("text/csv", "no es un buffer"),
     (error) => error.status === 400
@@ -102,7 +101,6 @@ test("Almacén privado: rechaza suplantación, UTF-8 inválido y respuestas no c
     (error) => error.status === 400
   );
 
-  // Un único mock; cambiamos su comportamiento por escenario.
   let fetchBehavior;
 
   t.mock.method(
@@ -111,7 +109,7 @@ test("Almacén privado: rechaza suplantación, UTF-8 inválido y respuestas no c
     (...args) => fetchBehavior(...args)
   );
 
-  // Supabase rechaza la petición.
+  // Escenario 1: Supabase rechaza la petición.
   fetchBehavior = async () =>
     new Response("rechazado", { status: 403 });
 
@@ -125,7 +123,7 @@ test("Almacén privado: rechaza suplantación, UTF-8 inválido y respuestas no c
     (error) => error.status === 503
   );
 
-  // Supabase responde con contenido no confiable.
+  // Escenario 2: Supabase devuelve contenido inválido.
   fetchBehavior = async () =>
     new Response(Buffer.from([0xff]), { status: 200 });
 
@@ -134,7 +132,7 @@ test("Almacén privado: rechaza suplantación, UTF-8 inválido y respuestas no c
     (error) => error.status === 503
   );
 
-  // La conexión falla.
+  // Escenario 3: la conexión falla.
   fetchBehavior = async () => {
     throw new Error("red caída");
   };
