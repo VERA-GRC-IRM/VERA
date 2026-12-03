@@ -16,6 +16,7 @@ const MIME_EXTENSIONS = {
   "text/csv": "csv",
 };
 const { createClient } = require("@supabase/supabase-js");
+const getFetch = () => global.fetch;
 
 class EvidenceStorageError extends Error {
   constructor(message, status = 503) {
@@ -205,7 +206,7 @@ const inspectTusUpload = async (file) => {
     );
   }
 
-  if (!hasValidSignature(sample, file.mime)) {
+  if (!hasValidSignature(sample, file.mime, { partial: sample.length < size })) {
     throw new EvidenceStorageError(
       "El contenido no coincide con el tipo de archivo.",
       415
@@ -272,7 +273,7 @@ const downloadChunk = async (sessionId, index, mime) => {
   return bytes;
 };
 
-const hasValidSignature = (bytes, mime) => {
+const hasValidSignature = (bytes, mime, { partial = false } = {}) => {
   const data = Buffer.from(bytes);
 
   // PDF
@@ -323,22 +324,23 @@ const hasValidSignature = (bytes, mime) => {
 
   // Text + csv
   if (mime === "text/plain" || mime === "text/csv") {
-    if (data.includes(0)) return false;
+    if (data.length === 0 || data.includes(0)) return false;
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    const isValid = (buf) => {
+      try { decoder.decode(buf); return true; } catch { return false; }
+    };
 
-    for (let trim = 0; trim <= 3; trim += 1) {
-      try {
-        new TextDecoder("utf-8", { fatal: true }).decode(
-          data.subarray(0, data.length - trim)
-        );
+    if (isValid(data)) return true;
+    if (!partial) return false;
+
+    for (let trim = 1; trim <= 3 && trim < data.length; trim += 1) {
+      const tailStart = data.length - trim;
+      if (data[tailStart] >= 0xc0 && isValid(data.subarray(0, tailStart))) {
         return true;
-      } catch {
-        // Se intenta sin los últimos bytes incompletos.
       }
     }
-
     return false;
   }
-
   return false;
 };
 
@@ -356,11 +358,22 @@ const upload = async ({ entityType, entityId, mime, bytes }) => {
   const url = new URL(`/storage/v1/object/${BUCKET}/${path}`, root);
   let response;
   try {
-    response = await fetch(url, {
+    response = await getFetch()(url, {
       method: "POST", headers: { ...headersFor(key), "Content-Type": mime, "cache-control": "max-age=3600", "x-upsert": "false" },
       body: fileBytes, signal: AbortSignal.timeout(15_000)
     });
-  } catch { throw new EvidenceStorageError("No se pudo conectar con el almacén de archivos."); }
+  } catch (error) {
+  console.error("[VERA EvidenceStorage] Error original en upload:", {
+    message: error.message,
+    stack: error.stack,
+    cause: error.cause
+  });
+
+  throw new EvidenceStorageError(
+    "No se pudo conectar con el almacén de archivos.",
+    503
+  );
+}
   if (!response.ok) throw new EvidenceStorageError("El almacén de archivos rechazó la carga.");
   return { bucket: BUCKET, path, mime, size: fileBytes.length };
 };
