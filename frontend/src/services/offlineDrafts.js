@@ -4,7 +4,7 @@ import { RISK_CONTROL_MANAGE_ROLES } from "../constants/planning";
 
 const MAX_DRAFTS = 50;
 const MAX_FILES = 3;
-const MAX_FILE_BYTES = 3 * 1024 * 1024;
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const FILE_MIME = {
   pdf: "application/pdf", xls: "application/vnd.ms-excel",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -120,7 +120,7 @@ export const saveOfflineEvidenceDraft = async (details, file) => {
     throw new Error("Tu rol no puede adjuntar archivos a auditorías.");
   }
   if (!(file instanceof File) || file.size === 0 || file.size > MAX_FILE_BYTES) {
-    throw new Error("Selecciona un archivo de hasta 3 MiB.");
+    throw new Error("Selecciona un archivo de hasta 200 MiB.");
   }
   const extension = file.name.split(".").at(-1)?.toLowerCase();
   const mime = FILE_MIME[extension];
