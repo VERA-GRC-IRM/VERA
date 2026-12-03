@@ -31,6 +31,27 @@ router.get("/uploads/cleanup", uploadResult((req) => {
   return resumable.cleanupExpired();
 }));
 
+// Cargas directas a Supabase Storage mediante TUS.
+router.post(
+  "/uploads/tus",
+  verifyToken,
+  allowRoles(...RECORD_CREATE_ROLES),
+  uploadResult((req) => resumable.startTus(req.user, req.body), 201)
+);
+
+router.get(
+  "/uploads/tus/:id",
+  verifyToken,
+  uploadResult((req) => resumable.statusTus(req.user, req.params.id))
+);
+
+router.post(
+  "/uploads/tus/:id/finish",
+  verifyToken,
+  allowRoles(...RECORD_CREATE_ROLES),
+  uploadResult((req) => resumable.completeTus(req.user, req.params.id))
+);
+
 router.post("/uploads", verifyToken, allowRoles(...RECORD_CREATE_ROLES),
   uploadResult((req) => resumable.start(req.user, req.body), 201));
 router.get("/uploads/:id", verifyToken,
@@ -65,7 +86,7 @@ router.post(
   "/upload",
   verifyToken,
   allowRoles(...RECORD_CREATE_ROLES),
-  express.raw({ type: () => true, limit: "3mb" }),
+  express.raw({ type: () => true, limit: "50mb" }),
   uploadEvidence
 );
 

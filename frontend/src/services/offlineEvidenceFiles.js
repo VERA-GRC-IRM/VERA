@@ -4,7 +4,7 @@ import { getOfflineSnapshot } from "./offlineSnapshots";
 // Mantiene el respaldo cifrado bajo el límite de importación de 40 MiB aun con
 // 8 MiB de secciones y tres borradores de archivo pendientes.
 const MAX_FILES = 2;
-const MAX_FILE_BYTES = 3 * 1024 * 1024;
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 6 * 1024 * 1024;
 
 const userId = () => {
