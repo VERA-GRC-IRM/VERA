@@ -60,6 +60,14 @@ const PLANNING_APPROVE_ROLES = [
   ROLES.SUPER_ADMIN,
   ROLES.GERENTE
 ];
+// Roles que pueden abrir el módulo de Planificación (tablero de propuestas).
+// Debe coincidir con PLANNING_VIEW_ROLES del frontend. Auditor queda excluido.
+const PLANNING_VIEW_ROLES = [
+  ROLES.SUPER_ADMIN,
+  ROLES.DIRECTOR,
+  ROLES.GERENTE,
+  ROLES.JEFATURA
+];
 
 // Roles autorizados para registrar evidencias y comentarios.
 const RECORD_CREATE_ROLES = [
@@ -81,5 +89,6 @@ module.exports = {
   AUDIT_PROPOSAL_CREATE_ROLES,
   AUDIT_PROPOSAL_DELETE_ROLES,
   PLANNING_APPROVE_ROLES,
+  PLANNING_VIEW_ROLES,
   RECORD_CREATE_ROLES
 };

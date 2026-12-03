@@ -13,7 +13,7 @@ import {
   createAuditProposal,
   deleteAuditProposal,
   getAuditors,
-  getPlanningAudits,
+  getPlanningBoard,
   rejectAuditProposal,
   updateAuditProposal
 } from "../services/planningService";
@@ -97,7 +97,7 @@ function Planificacion() {
 
   const loadItems = async () => {
     try {
-      setItems(await getPlanningAudits());
+      setItems(await getPlanningBoard());
       setError("");
     } catch (loadError) {
       setError(loadError.message);
@@ -108,7 +108,7 @@ function Planificacion() {
   useAutomaticRefresh(loadItems, !isModalOpen && !saving && !actionItem && !detailItem && !rejectingId);
 
   useEffect(() => {
-    getPlanningAudits()
+    getPlanningBoard()
       .then(setItems)
       .catch((loadError) => setError(loadError.message))
       .finally(() => setLoading(false));
