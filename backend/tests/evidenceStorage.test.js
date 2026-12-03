@@ -57,12 +57,26 @@ test("Almacén privado: rechaza suplantación, UTF-8 inválido y respuestas no c
   await assert.rejects(() => upload("application/octet-stream", CSV), (error) => error.status === 415);
   await assert.rejects(() => storage.downloadBytes({ ...FILE, path: "../outside.csv" }),
     (error) => error.status === 400);
-  global.fetch = async () => new Response("rechazado", { status: 403 });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response("rechazado", { status: 403 })
+  );
   await assert.rejects(() => upload("text/csv", CSV), (error) => error.status === 503);
   await assert.rejects(() => storage.downloadBytes(FILE), (error) => error.status === 503);
-  global.fetch = async () => new Response(Buffer.from([0xff]), { status: 200 });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(Buffer.from([0xff]), { status: 200 })
+  );
   await assert.rejects(() => storage.downloadBytes(FILE), (error) => error.status === 503);
-  global.fetch = async () => { throw new Error("red caída"); };
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => {
+      throw new Error("red caída");
+    }
+  );
   await assert.rejects(() => upload("text/csv", CSV), (error) => error.status === 503);
   await assert.rejects(() => storage.downloadBytes(FILE), (error) => error.status === 503);
   await assert.rejects(() => storage.signedDownloadUrl(FILE), (error) => error.status === 503);
