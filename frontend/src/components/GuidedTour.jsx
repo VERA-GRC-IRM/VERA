@@ -54,35 +54,35 @@ const buildTourSteps = (role) => {
       {
         path: "/planificacion",
         target: "planning-header",
-        title: "1. Accede a Planificación",
+        title: "Accede a Planificación",
         description:
           "En el menú lateral selecciona Planificación. Esta sección permite registrar propuestas de auditoría y consultar su estado. Para comenzar, utiliza el botón Nueva propuesta."
       },
       {
         path: "/planificacion",
         target: "proposal-create-button",
-        title: "2. Abre una nueva propuesta",
+        title: "Abre una nueva propuesta",
         description:
           "Selecciona Nueva propuesta para abrir el formulario. Si deseas seguir el tutorial paso a paso, puedes abrirlo ahora y después avanzar con el botón Siguiente."
       },
       {
         path: "/planificacion",
         target: "proposal-form",
-        title: "3. Completa la información",
+        title: "Completa la información",
         description:
           "Registra el título y el área que se revisará. Selecciona la unidad organizativa y vincula procesos, servicios u objetivos del mapa del negocio cuando corresponda. Después selecciona al responsable y el tipo de auditoría (interna o externa)."
       },
       {
         path: "/planificacion",
         target: "proposal-form",
-        title: "4. Define el riesgo y el periodo",
+        title: "Define el riesgo y el periodo",
         description:
           "Indica la probabilidad y el impacto del riesgo, el trimestre y el año estimados, y las fechas de inicio y fin. Las horas planeadas son opcionales. Finalmente, escribe el objetivo, el alcance y la justificación: explica qué se revisará, qué se busca aclarar y por qué es necesaria la auditoría."
       },
       {
         path: "/planificacion",
         target: "proposal-form",
-        title: "5. Envía la propuesta",
+        title: "Envía la propuesta",
         description:
           "Revisa que los datos estén completos y selecciona Abrir propuesta. VERA guardará la iniciativa con estado abierto para que pueda consultarse y continuar el proceso de aprobación. No se convierte automáticamente en una auditoría activa."
       }
@@ -92,7 +92,7 @@ const buildTourSteps = (role) => {
       steps.push({
         path: "/planificacion",
         target: "planning-list",
-        title: "6. Revisa y decide",
+        title: "Revisa y decide",
         description:
           "En Propuestas abiertas selecciona una propuesta para consultar su objetivo, alcance, responsable, periodo y riesgo. Como tu rol puede aprobar, puedes aprobarla o rechazarla. Para aprobarla debe definirse el trimestre estimado; para rechazarla se debe registrar el motivo."
       });
@@ -100,7 +100,7 @@ const buildTourSteps = (role) => {
       steps.push({
         path: "/planificacion",
         target: "planning-list",
-        title: "6. Da seguimiento a la propuesta",
+        title: "Da seguimiento a la propuesta",
         description:
           "Consulta las propuestas abiertas y revisa su estado. JEFATURA puede registrar y dar seguimiento a propuestas, pero la aprobación o el rechazo corresponde a GERENTE y SUPER_ADMIN."
       });
@@ -119,14 +119,14 @@ const buildTourSteps = (role) => {
     {
       path: "/auditorias-activas",
       target: "audits-header",
-      title: "7. Consulta las auditorías",
+      title: "Consulta las auditorías",
       description:
         "En Auditorías activas encontrarás el resumen de auditorías en curso y las propuestas aprobadas que están pendientes de inicio. Revisa el título, área, responsable, periodo y nivel de riesgo para identificar el expediente que necesitas consultar."
     },
     {
       path: "/auditorias-activas",
       target: "approved-audit-list",
-      title: "8. Inicio de una auditoría",
+      title: "Inicio de una auditoría",
       description: AUDIT_MANAGE_ROLES.includes(role)
         ? "En Aprobadas pendientes de inicio, revisa que la propuesta esté lista. Selecciona Iniciar auditoría para pasarla a ejecución. Esta acción está disponible para GERENTE y SUPER_ADMIN."
         : "Las auditorías aprobadas aparecen en esta sección antes de iniciar su ejecución. Puedes consultar su información, pero no iniciar ni modificar el flujo de la auditoría."
@@ -134,28 +134,28 @@ const buildTourSteps = (role) => {
     {
       path: "/auditorias-activas",
       target: "active-audit-list",
-      title: "9. Abre el expediente",
+      title: "Abre el expediente",
       description:
         "En Auditorías en curso, selecciona la tarjeta de una auditoría para abrir su expediente. Allí encontrarás el resumen, el responsable, el periodo y las secciones de trabajo. Puedes volver a la lista utilizando Volver a auditorías."
     },
     {
       path: "/auditorias-activas",
       target: "audit-workflow",
-      title: "10. Sigue las etapas de gobierno",
+      title: "Sigue las etapas de gobierno",
       description:
         "El expediente organiza el trabajo en estas etapas: Plan anual, Plan trimestral, Inicio, Kickoff, Understanding, Ejecución y progreso, Supervisión, Cierre y Reporte. Revisa la etapa actual y su avance antes de continuar. Follow-up aparece bloqueado en la versión actual."
     },
     {
       path: "/auditorias-activas",
       target: "audit-tabs",
-      title: "11. Consulta la información del expediente",
+      title: "Consulta la información del expediente",
       description:
         "Utiliza las pestañas Expediente, Riesgos, Controles, Hallazgos, Evidencias y Actividad para consultar la información relacionada. Los registros se vinculan a la auditoría para conservar el contexto del trabajo realizado."
     },
     {
       path: "/auditorias-activas",
       target: "audit-records",
-      title: "12. Registra riesgos, controles y hallazgos",
+      title: "Registra riesgos, controles y hallazgos",
       description: AUDIT_RECORD_ROLES.includes(role)
         ? role === "AUDITOR"
           ? "AUDITOR puede registrar controles y hallazgos. Para registrar un control, primero debe existir un riesgo vinculado. En un hallazgo debes indicar título, descripción, causa raíz, severidad y responsable; también puedes asociarlo a un riesgo y a un control inefectivo."
@@ -165,7 +165,7 @@ const buildTourSteps = (role) => {
     {
       path: "/auditorias-activas",
       target: "audit-report",
-      title: "13. Revisa las evidencias y el reporte",
+      title: "Revisa las evidencias y el reporte",
       description: AUDIT_MANAGE_ROLES.includes(role)
         ? "GERENTE y SUPER_ADMIN pueden adjuntar evidencias a la auditoría. Revisa que cada archivo corresponda al expediente. En la etapa Reporte puedes consultar el resumen de riesgos, controles, hallazgos y evidencias, y acceder a las opciones de descarga CSV o PDF."
         : "Consulta las evidencias y los resultados disponibles para tu rol. El reporte reúne los riesgos, controles, hallazgos y evidencias vinculados a la auditoría. Las opciones de modificación y carga de archivos están limitadas a los roles autorizados."
