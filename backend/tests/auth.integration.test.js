@@ -283,3 +283,15 @@ test("RNF-16: a user enrolls in TOTP and must verify a fresh code before receivi
   assert.equal(jwt.verify(authenticated.token, process.env.JWT_SECRET).id, user.id);
   assert.equal(loginRecords.at(-1).method, "PASSWORD_2FA");
 });
+
+test("HU-057: la consulta personal de solicitudes de rol ya no existe y la revisión administrativa sigue operando", async (context) => {
+  const baseUrl = await startTestServer(context, app);
+
+  // La pantalla "Mi rol y solicitudes" se retiró: su acceso asociado ya no responde.
+  assert.equal((await request(baseUrl, "/api/users/role-requests/me", { token: tokenFor(5) })).status, 404);
+
+  // La gestión administrativa se conserva: solo Super Admin consulta las solicitudes pendientes.
+  assert.equal((await request(baseUrl, "/api/users/role-requests/pending", { token: tokenFor(1) })).status, 200);
+  assert.equal((await request(baseUrl, "/api/users/role-requests/pending", { token: tokenFor(2) })).status, 403);
+  assert.equal((await request(baseUrl, "/api/users/role-requests/pending", { token: tokenFor(5) })).status, 403);
+});

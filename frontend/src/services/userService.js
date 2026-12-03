@@ -25,12 +25,6 @@ export const getUsers = async () => {
   return data.users;
 };
 
-export const getMyRoleRequests = async () => request("/role-requests/me");
-
-export const createRoleRequest = async (role, reason) => (await request("/role-requests", {
-  method: "POST", body: JSON.stringify({ role, reason })
-})).request;
-
 export const getPendingRoleRequests = async () => (await request("/role-requests/pending")).requests;
 
 export const reviewRoleRequest = async (id, approve) => (await request(`/role-requests/${id}/review`, {
