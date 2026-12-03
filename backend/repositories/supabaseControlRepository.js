@@ -34,4 +34,13 @@ const evaluate = async (id, { rating, note, assessedBy }, expectedVersion) => {
   }, expectedVersion ?? current.storageVersion);
 };
 
-module.exports = { getAll: store.getAll, findById: store.findById, create, update, evaluate };
+const assessRiskPair = async (id, assessment, expectedVersion) => {
+  const current = await store.findById(id);
+  if (!current) return null;
+  const history = current.riskAssessments || [];
+  const version = history.filter((item) => item.riskId === assessment.riskId).length + 1;
+  return store.mutate(id, { riskAssessments: [...history, { ...assessment, version }] },
+    expectedVersion ?? current.storageVersion);
+};
+
+module.exports = { getAll: store.getAll, findById: store.findById, create, update, evaluate, assessRiskPair };

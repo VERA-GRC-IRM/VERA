@@ -58,6 +58,7 @@ const create = (data) => {
       note: data.note,
       methodId,
       assessmentStage,
+      matrixVersion: data.matrixVersion || null,
       assessedAt,
       assessedBy: { ...data.createdBy }
     }]
@@ -74,7 +75,7 @@ const update = (id, data) => {
   return clone(risk);
 };
 
-const evaluate = (id, { likelihood, impact, score, level, note, methodId = LEGACY_RISK_METHOD_ID,
+const evaluate = (id, { likelihood, impact, score, level, note, methodId = LEGACY_RISK_METHOD_ID, matrixVersion = null,
   assessmentStage = UNSPECIFIED_STAGE, assessedBy }) => {
   const risk = findMutableById(id);
   if (!risk) return null;
@@ -87,10 +88,11 @@ const evaluate = (id, { likelihood, impact, score, level, note, methodId = LEGAC
     note,
     methodId,
     assessmentStage,
+    matrixVersion,
     assessedAt: new Date().toISOString(),
     assessedBy: { ...assessedBy }
   };
-  Object.assign(risk, { likelihood, impact, score, level, methodId, assessmentStage,
+  Object.assign(risk, { likelihood, impact, score, level, methodId, assessmentStage, matrixVersion,
     updatedAt: evaluation.assessedAt });
   risk.evaluations.push(evaluation);
   return clone(risk);

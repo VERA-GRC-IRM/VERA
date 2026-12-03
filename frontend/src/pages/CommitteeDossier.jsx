@@ -144,7 +144,7 @@ function CommitteeDossier() {
                 const evidence = context.groups.evidence.filter((item) => (item.entityType === "RISK" && item.entityId === risk.id) || (item.entityType === "CONTROL" && controlIds.has(item.entityId)));
                 return <tr key={risk.id}>
                   <th scope="row"><b>{risk.title}</b><small>{risk.id}</small></th>
-                  <td>{value(risk.level)}{risk.score ? ` · ${risk.score}/9` : ""}</td>
+                  <td>{value(risk.level)}{risk.score ? ` · ${risk.score}/${risk.methodId === "vera-5x5-baseline-v1" ? 25 : 9}` : ""}</td>
                   <td>{controls.length}<small>{controls.map((item) => item.id).join(", ") || "Sin vínculo visible"}</small></td>
                   <td>{findings.length}<small>{findings.map((item) => item.id).join(", ") || "Sin vínculo visible"}</small></td>
                   <td>{evidence.length}<small>{evidence.map((item) => item.id).join(", ") || "Sin vínculo visible"}</small></td>

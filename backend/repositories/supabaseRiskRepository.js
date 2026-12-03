@@ -26,6 +26,7 @@ const create = async (data) => {
     evaluations: [{
       version: 1, likelihood: data.likelihood, impact: data.impact,
       score: data.score, level: data.level, note: data.note, methodId, assessmentStage,
+      matrixVersion: data.matrixVersion || null,
       assessedAt, assessedBy: { ...data.createdBy }
     }]
   };
@@ -35,18 +36,18 @@ const create = async (data) => {
 
 const update = async (id, data, expectedVersion) =>
   presentRiskMethod(await store.mutate(id, data, expectedVersion));
-const evaluate = async (id, { likelihood, impact, score, level, note,
+const evaluate = async (id, { likelihood, impact, score, level, note, matrixVersion = null,
   methodId = LEGACY_RISK_METHOD_ID, assessmentStage = UNSPECIFIED_STAGE, assessedBy }, expectedVersion) => {
   const current = await store.findById(id);
   if (!current) return null;
   const assessedAt = new Date().toISOString();
   const evaluation = {
     version: current.evaluations.length + 1,
-    likelihood, impact, score, level, note, methodId, assessmentStage,
+    likelihood, impact, score, level, note, methodId, assessmentStage, matrixVersion,
     assessedAt, assessedBy: { ...assessedBy }
   };
   return presentRiskMethod(await store.mutate(id, {
-    likelihood, impact, score, level, methodId, assessmentStage,
+    likelihood, impact, score, level, methodId, assessmentStage, matrixVersion,
     evaluations: [...current.evaluations, evaluation]
   }, expectedVersion ?? current.storageVersion));
 };

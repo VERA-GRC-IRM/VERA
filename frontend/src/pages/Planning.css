@@ -106,7 +106,9 @@
 
 .risk-bajo { background: light-dark(#e8f8f2, var(--vera-success-soft)); color: light-dark(#08785f, var(--vera-success)); }
 .risk-medio { background: light-dark(#fff4d6, var(--vera-warning-soft)); color: light-dark(#9a6600, var(--vera-warning)); }
+.risk-moderado { background: light-dark(#fff4d6, var(--vera-warning-soft)); color: light-dark(#9a6600, var(--vera-warning)); }
 .risk-alto { background: light-dark(#ffe8e8, var(--vera-danger-soft)); color: light-dark(#b62e2e, var(--vera-danger)); }
+.risk-critico { background: light-dark(#771f2a, #621c27); color: #fff; }
 
 .planning-message {
   border-radius: 9px;

@@ -3,7 +3,11 @@ const controls = [];
 const clone = (control) => ({
   ...control,
   riskIds: [...control.riskIds],
-  evaluations: control.evaluations.map((item) => ({ ...item, assessedBy: { ...item.assessedBy } }))
+  evaluations: control.evaluations.map((item) => ({ ...item, assessedBy: { ...item.assessedBy } })),
+  riskAssessments: (control.riskAssessments || []).map((item) => ({
+    ...item, assessedBy: item.assessedBy ? { ...item.assessedBy } : null,
+    basedOn: item.basedOn ? { ...item.basedOn } : null
+  }))
 });
 
 const getAll = () => controls.map(clone);
@@ -45,7 +49,22 @@ const evaluate = (id, { rating, note, assessedBy }) => {
   return clone(control);
 };
 
-const memoryRepository = { getAll, findById, create, update, evaluate };
+const assessRiskPair = (id, assessment, expectedVersion) => {
+  const control = findById(id);
+  if (!control) return null;
+  if (expectedVersion !== undefined && control.storageVersion !== undefined &&
+      control.storageVersion !== expectedVersion) {
+    throw Object.assign(new Error("El control cambió mientras evaluabas el vínculo. Actualiza y vuelve a intentar."), { status: 409 });
+  }
+  const history = control.riskAssessments || [];
+  const version = history.filter((item) => item.riskId === assessment.riskId).length + 1;
+  const next = { ...assessment, version };
+  control.riskAssessments = [...history, next];
+  control.updatedAt = next.assessedAt;
+  return clone(control);
+};
+
+const memoryRepository = { getAll, findById, create, update, evaluate, assessRiskPair };
 module.exports = process.env.VERA_RISK_CONTROL_STORE === "supabase"
   ? require("./supabaseControlRepository")
   : memoryRepository;

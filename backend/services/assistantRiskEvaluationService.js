@@ -2,6 +2,8 @@ const riskRepository = require("../repositories/riskRepository");
 const userRepository = require("../repositories/userRepository");
 const { RISK_CONTROL_MANAGE_ROLES } = require("../config/roles");
 const { parseAssessment, evaluateRiskForUser } = require("./riskEvaluationService");
+const { LEGACY_RISK_METHOD_ID, UNSPECIFIED_STAGE } = require("../config/riskMethods");
+const { METHOD_ID } = require("../config/riskCalculationMethod");
 const { visibleCollectionsForUser } = require("./recordReadAccessService");
 
 const normalize = (value) => String(value || "").normalize("NFD")
@@ -12,7 +14,7 @@ const response = (answer, mode = "action-guidance", extra = {}) => ({ answer, mo
 const confirm = (question) => /^(confirmar evaluaci[oó]n|confirmo la evaluaci[oó]n)$/i.test(question.trim());
 const intent = (question) => /^(?:eval[uú]a|evaluar)\s+(?:el\s+)?riesgo\b/i.test(question);
 const parseRiskCommand = (question) => {
-  const match = question.match(/^(?:eval[uú]a|evaluar)\s+(?:el\s+)?riesgo\s+(?:[«“"](.+?)[»”"]|(RSK-[a-z0-9-]+))\s+con\s+probabilidad\s+([1-3])\s+(?:e|y)\s+impacto\s+([1-3])\s+porque\s+(.+)$/i);
+  const match = question.match(/^(?:eval[uú]a|evaluar)\s+(?:el\s+)?riesgo\s+(?:[«“"](.+?)[»”"]|(RSK-[a-z0-9-]+))\s+con\s+probabilidad\s+([1-5])\s+(?:e|y)\s+impacto\s+([1-5])\s+porque\s+(.+)$/i);
   if (!match) return null;
   return { target: (match[1] || match[2]).trim(), likelihood: Number(match[3]),
     impact: Number(match[4]), note: match[5].trim() };
@@ -40,15 +42,15 @@ const handleRiskEvaluation = async (user, question, thread) => {
       return response("El riesgo cambió desde la vista previa. Revísalo antes de pedir la evaluación de nuevo.");
     }
     const risk = await evaluateRiskForUser(user, draft.id, draft.assessment, draft.version);
-    return response(`Quedó evaluado «${risk.title}»: ${risk.level} (${risk.score}/9). La justificación, responsable y fecha se registraron en la bitácora.`,
-      "action-executed", { actionOutcome: { id: risk.id, level: risk.level, score: risk.score } });
+    const scoreMax = risk.methodId === METHOD_ID ? 25 : 9;
+    return response(`Quedó evaluado «${risk.title}»: ${risk.level} (${risk.score}/${scoreMax}). La justificación, responsable y fecha se registraron en la bitácora.`,
+      "action-executed", { actionOutcome: { id: risk.id, level: risk.level, score: risk.score,
+        methodId: risk.methodId, assessmentStage: risk.assessmentStage, matrixVersion: risk.matrixVersion } });
   }
   const command = parseRiskCommand(question);
   if (!command || command.target.length > 140) {
     return response("Indica el riesgo exacto, los factores y una justificación. Ejemplo: Evalúa el riesgo «Acceso indebido» con probabilidad 3 e impacto 2 porque la exposición afecta varios procesos.");
   }
-  const assessment = parseAssessment(command);
-  if (assessment.error) return response(assessment.error);
   const matches = (await visibleCollectionsForUser(user)).RISK.filter((item) =>
     normalize(item.title) === normalize(command.target) || normalize(item.id) === normalize(command.target));
   if (matches.length !== 1) {
@@ -57,11 +59,17 @@ const handleRiskEvaluation = async (user, question, thread) => {
       : "No encontré ese riesgo. Comprueba el título o identificador exacto.");
   }
   const record = matches[0];
+  const assessment = parseAssessment({ ...command,
+    methodId: record.methodId || LEGACY_RISK_METHOD_ID,
+    assessmentStage: record.assessmentStage || UNSPECIFIED_STAGE });
+  if (assessment.error) return response(assessment.error);
   const draft = { type: "RISK_EVALUATION", id: record.id, version: record.storageVersion,
     evaluationsCount: record.evaluations.length, assessment: { likelihood: command.likelihood,
-      impact: command.impact, note: assessment.data.note },
+      impact: command.impact, note: assessment.data.note, methodId: assessment.data.methodId,
+      assessmentStage: assessment.data.assessmentStage },
     expiresAt: new Date(Date.now() + 5 * 60_000).toISOString() };
-  return response(`Revisa antes de ejecutar: evaluar «${record.title}» (${record.id}) con probabilidad ${command.likelihood} e impacto ${command.impact}. Resultado: ${assessment.data.level} (${assessment.data.score}/9). Justificación: ${assessment.data.note}. Escribe «Confirmar evaluación» en los próximos cinco minutos; cualquier otra pregunta descarta esta vista previa.`,
+  const scoreMax = assessment.data.methodId === METHOD_ID ? 25 : 9;
+  return response(`Revisa antes de ejecutar: evaluar «${record.title}» (${record.id}) con probabilidad ${command.likelihood} e impacto ${command.impact}. Resultado: ${assessment.data.level} (${assessment.data.score}/${scoreMax}). Justificación: ${assessment.data.note}. Escribe «Confirmar evaluación» en los próximos cinco minutos; cualquier otra pregunta descarta esta vista previa.`,
     "action-preview", { actionDraft: draft });
 };
 
