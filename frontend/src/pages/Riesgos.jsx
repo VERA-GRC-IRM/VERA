@@ -10,16 +10,18 @@ import ShareLinkButton from "../components/ShareLinkButton";
 import { BookmarkButton, SaveViewButton } from "../components/WorkspaceActions";
 import AssistantDrawer from "../components/AssistantDrawer";
 import { RISK_CONTROL_MANAGE_ROLES } from "../constants/planning";
-import { createRisk, evaluateRisk, getRiskOwners, getRisks, proposeRiskResponse, updateRisk } from "../services/riskService";
+import { createRisk, evaluateRisk, getRiskOwners, getRiskMethods, getRisks, proposeRiskResponse, updateRisk } from "../services/riskService";
 import { getPlanningAudits } from "../services/planningService";
 import { getAvailableOrgUnits } from "../services/orgUnitService";
 import { getRiskLibrary } from "../services/riskLibraryService";
 import { getBusinessContext } from "../services/businessContextService";
 import { displayAuditId } from "../utils/auditId";
+import { BASELINE_METHOD_ID, LEGACY_METHOD_ID, BASELINE_METHOD_FALLBACK, LEGACY_METHOD_FALLBACK, riskLevelFor } from "../utils/riskMethods";
 import "./Riesgos.css";
 
-const EMPTY = { title: "", description: "", area: "", orgUnitId: "", ownerId: "", responsePlan: "", linkedAuditId: "", templateId: "", templateRevision: null, businessContextReferences: [], likelihood: 2, impact: 2, note: "" };
-const levelFor = (score) => score <= 2 ? "Bajo" : score <= 4 ? "Medio" : "Alto";
+const EMPTY = { title: "", description: "", area: "", orgUnitId: "", ownerId: "", responsePlan: "", linkedAuditId: "", templateId: "", templateRevision: null, businessContextReferences: [], methodId: BASELINE_METHOD_ID, assessmentStage: "INHERENT", likelihood: 2, impact: 2, note: "" };
+const riskScore = (risk) => `${risk.score}/${risk.methodId === BASELINE_METHOD_ID ? 25 : 9}`;
+const riskLevelClass = (level) => String(level || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const RESPONSE_LABELS = { AVOID: "Evitar", REDUCE: "Reducir", TRANSFER: "Transferir", ACCEPT: "Aceptar" };
 const EMPTY_RESPONSE = { strategy: "REDUCE", rationale: "", actions: "", ownerId: "", reviewDate: "" };
 const dateLabel = (value) => new Date(value).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
@@ -45,7 +47,7 @@ const serverRiskFilters = ({ search, area, level }) => ({ search, area, level })
 const filtersFromQuery = (query) => {
   const params = new URLSearchParams(query);
   const level = params.get("level") || "";
-  return { level: ["Bajo", "Medio", "Alto"].includes(level) ? level : "",
+  return { level: ["Bajo", "Medio", "Moderado", "Alto", "Crítico"].includes(level) ? level : "",
     area: (params.get("area") || "").slice(0, 100), search: (params.get("search") || "").slice(0, 120),
     response: RESPONSE_STATES.some(({ value }) => value === params.get("response")) ? params.get("response") : "" };
 };
@@ -57,6 +59,7 @@ function Riesgos() {
   const canManage = RISK_CONTROL_MANAGE_ROLES.includes(user?.role);
   const [risks, setRisks] = useState([]);
   const [owners, setOwners] = useState([]);
+  const [riskMethods, setRiskMethods] = useState([BASELINE_METHOD_FALLBACK, LEGACY_METHOD_FALLBACK]);
   const [audits, setAudits] = useState([]);
   const [orgUnits, setOrgUnits] = useState([]);
   const [orgUnitsLoading, setOrgUnitsLoading] = useState(canManage);
@@ -85,6 +88,12 @@ function Riesgos() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [assistantFocus, setAssistantFocus] = useState(null);
+  const assessmentMethod = riskMethods.find((method) => method.id === form.methodId) || BASELINE_METHOD_FALLBACK;
+  const usesFiveByFive = assessmentMethod.id === BASELINE_METHOD_ID;
+  const likelihoodOptions = usesFiveByFive ? BASELINE_METHOD_FALLBACK.likelihood : LEGACY_METHOD_FALLBACK.likelihood;
+  const impactOptions = usesFiveByFive ? BASELINE_METHOD_FALLBACK.impact : LEGACY_METHOD_FALLBACK.impact;
+  const previewLevel = riskLevelFor(assessmentMethod, form.likelihood, form.impact);
+  const previewScore = Number(form.likelihood) * Number(form.impact);
   const staleEdit = useRecordFreshness(editing, "/api/risks", "risks");
   const otherEditors = useEditPresence("RISK", modal && editing ? editing.id : null);
 
@@ -104,6 +113,7 @@ function Riesgos() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [filters, canManage]);
+  useEffect(() => { getRiskMethods().then(setRiskMethods).catch(() => {}); }, []);
   useEffect(() => {
     const target = location.hash.slice(1);
     if (/^risk-[A-Za-z0-9-]+$/.test(target)) document.getElementById(target)?.scrollIntoView({ block: "center" });
@@ -149,7 +159,7 @@ function Riesgos() {
     } catch { /* Un fragmento inválido no altera el registro. */ }
   }, [location.hash, risks]);
 
-  const summary = ["Alto", "Medio", "Bajo"].map((level) => ({ level, count: risks.filter((risk) => risk.level === level).length }));
+  const summary = ["Crítico", "Alto", "Moderado", "Medio", "Bajo"].map((level) => ({ level, count: risks.filter((risk) => risk.level === level).length }));
   const today = localDate();
   const responseSummary = RESPONSE_STATES.map((state) => ({ ...state,
     count: risks.filter((risk) => responseState(risk, today) === state.value).length }));
@@ -202,7 +212,17 @@ function Riesgos() {
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
   };
-  const startAssessment = (risk) => { setAssessing(risk); setEditing(null); openForm({ likelihood: risk.likelihood, impact: risk.impact, note: "" }); };
+  const startAssessment = (risk) => { setAssessing(risk); setEditing(null); openForm({
+    methodId: risk.methodId || LEGACY_METHOD_ID,
+    assessmentStage: risk.methodId === BASELINE_METHOD_ID ? "INHERENT" : "UNSPECIFIED",
+    likelihood: risk.likelihood, impact: risk.impact, note: ""
+  }); };
+  const selectAssessmentMethod = (methodId) => {
+    const method = riskMethods.find((item) => item.id === methodId) || BASELINE_METHOD_FALLBACK;
+    setForm((current) => ({ ...current, methodId, assessmentStage: methodId === BASELINE_METHOD_ID ? "INHERENT" : "UNSPECIFIED",
+      likelihood: Math.min(Number(current.likelihood) || 2, method.likelihood.length),
+      impact: Math.min(Number(current.impact) || 2, method.impact.length) }));
+  };
   const startResponse = (risk) => {
     const next = { ...EMPTY_RESPONSE, ownerId: String(risk.ownerId) };
     setInitialForm(JSON.stringify(next));
@@ -234,7 +254,7 @@ function Riesgos() {
         {message && <p className="risk-feedback success" role="status">{message}</p>}
         {error && !modal && !responding && <p className="risk-feedback error" role="alert">{error}</p>}
         <div className="risk-summary">
-          {summary.map(({ level, count }) => <article key={level} className={`risk-summary-card risk-summary-${level.toLowerCase()}`}><span>Riesgo {level.toLowerCase()}</span><strong>{count}</strong><small>registros visibles</small></article>)}
+          {summary.map(({ level, count }) => <article key={level} className={`risk-summary-card risk-summary-${riskLevelClass(level)}`}><span>Riesgo {level.toLowerCase()}</span><strong>{count}</strong><small>registros visibles</small></article>)}
         </div>
         <section className="risk-response-overview" aria-labelledby="risk-response-overview-title">
           <div className="risk-response-overview-heading"><h2 id="risk-response-overview-title">Seguimiento de estrategias</h2><p>Propuestas sobre los riesgos visibles. La fecha corresponde a la revisión prevista, no a una aprobación formal.</p></div>
@@ -250,7 +270,7 @@ function Riesgos() {
         <section className="risk-filters" aria-label="Filtros de riesgos">
           <label>Buscar<input value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} placeholder="Nombre, área, responsable..." /></label>
           <label>Área exacta<input value={filters.area} onChange={(event) => setFilters({ ...filters, area: event.target.value })} maxLength={100} placeholder="Todas las áreas" /></label>
-          <label>Nivel<select value={filters.level} onChange={(event) => setFilters({ ...filters, level: event.target.value })}><option value="">Todos los niveles</option><option>Bajo</option><option>Medio</option><option>Alto</option></select></label>
+          <label>Nivel<select value={filters.level} onChange={(event) => setFilters({ ...filters, level: event.target.value })}><option value="">Todos los niveles</option>{["Bajo", "Medio", "Moderado", "Alto", "Crítico"].map((level) => <option key={level}>{level}</option>)}</select></label>
           <label>Seguimiento<select value={filters.response} onChange={(event) => setFilters({ ...filters, response: event.target.value })}><option value="">Todas las estrategias</option>{RESPONSE_STATES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
         </section>
         {!loading && <p className="risk-response-result-count" role="status">Mostrando {visibleRisks.length} de {risks.length} riesgos visibles con los filtros de búsqueda, área y nivel.</p>}
@@ -258,11 +278,14 @@ function Riesgos() {
           <div className="risk-list">{visibleRisks.map((risk) => <article className="risk-record" id={`risk-${risk.id}`} key={risk.id}>
             <div className="risk-record-icon"><ShieldAlert size={22} /></div>
             <div className="risk-record-main">
-              <div className="risk-record-heading"><span className="risk-record-id">{risk.id}</span><span className={`risk-badge risk-${risk.level.toLowerCase()}`}>{risk.level}</span><span className="risk-score">P×I {risk.score} / 9</span></div>
+              <div className="risk-record-heading"><span className="risk-record-id">{risk.id}</span><span className={`risk-badge risk-${riskLevelClass(risk.level)}`}>{risk.level}</span><span className="risk-score">{risk.methodId === BASELINE_METHOD_ID ? "Inherente · " : "P×I "}{riskScore(risk)}</span></div>
               <h2>{risk.title}</h2><p>{risk.description}</p>
               <div className="risk-record-meta"><span><b>Área:</b> {risk.area}</span>{risk.orgUnitId && <span><b>Entidad:</b> {orgUnitName(risk.orgUnitId)}</span>}<span><b>Responsable:</b> {risk.ownerName}</span><span><b>Estado:</b> Abierto</span><span><b>Evaluaciones:</b> {risk.evaluations.length}</span>{risk.templateReference && <span><b>Escenario de origen:</b> {risk.templateReference.title} · versión {risk.templateReference.revision}</span>}{risk.linkedAuditId && <span><b>Auditoría vinculada:</b> {audits.some((audit) => audit.id === risk.linkedAuditId && audit.status === "ACTIVE") ? <a href={`/auditorias-activas#audit-${encodeURIComponent(risk.linkedAuditId)}`}>{risk.linkedAuditId}</a> : risk.linkedAuditId}</span>}</div>
               {risk.businessContextReferences?.length > 0 && <div className="risk-context-references"><b>Contexto del negocio:</b> {risk.businessContextReferences.map((reference) => <a key={reference.contextId} href={`/mapa-negocio?context=${encodeURIComponent(reference.contextId)}&revision=${reference.revision}`}>{reference.name} · v{reference.revision}</a>)}</div>}
               {risk.responsePlan && <p className="risk-plan"><b>Plan de respuesta:</b> {risk.responsePlan}</p>}
+              {risk.residualAssessment?.status === "CALCULATED" && <p className="risk-residual-summary"><b>Riesgo residual:</b> {risk.residualAssessment.residualLevel} · {risk.residualAssessment.assessedControlCount}/{risk.residualAssessment.controlCount} controles evaluados. Mediana ordinal de vulnerabilidades.</p>}
+              {risk.residualAssessment?.status === "REVIEW_REQUIRED" && <p className="risk-residual-summary is-pending"><b>Riesgo residual por revisar:</b> {risk.residualAssessment.assessedControlCount}/{risk.residualAssessment.controlCount} evaluaciones vigentes.</p>}
+              {risk.residualAssessment?.status === "INHERENT_ASSESSMENT_REQUIRED" && <p className="risk-residual-summary is-pending">Evalúa primero el riesgo inherente con la matriz 5×5 para calcular su residual.</p>}
               {risk.responseDecisions?.length > 0 && <div className="risk-response-summary">
                 <p><b>Estrategia propuesta:</b> {RESPONSE_LABELS[risk.responseDecisions.at(-1).strategy]} · {risk.responseDecisions.at(-1).ownerName} · revisión {risk.responseDecisions.at(-1).reviewDate}</p>
                 <p>{risk.responseDecisions.at(-1).actions}</p>
@@ -272,7 +295,7 @@ function Riesgos() {
                   <small>{decision.proposedBy?.name || "Usuario"} · {dateLabel(decision.proposedAt)} · Responsable: {decision.ownerName} · Revisión: {decision.reviewDate}</small>
                 </li>)}</ol></details>
               </div>}
-              <details className="risk-history"><summary><Activity size={15} /> Historial de evaluación ({risk.evaluations.length})</summary><ol>{[...risk.evaluations].reverse().map((evaluation) => <li key={evaluation.version}><div><b>Versión {evaluation.version}</b><span className={`risk-badge risk-${evaluation.level.toLowerCase()}`}>{evaluation.level} · {evaluation.score}/9</span></div><p>{evaluation.note}</p><small>{evaluation.assessedBy?.name || "Usuario"} · {dateLabel(evaluation.assessedAt)} · Probabilidad {evaluation.likelihood}, impacto {evaluation.impact}</small></li>)}</ol></details>
+              <details className="risk-history"><summary><Activity size={15} /> Historial de evaluación ({risk.evaluations.length})</summary><ol>{[...risk.evaluations].reverse().map((evaluation) => <li key={evaluation.version}><div><b>Versión {evaluation.version}</b><span className={`risk-badge risk-${riskLevelClass(evaluation.level)}`}>{evaluation.level} · {evaluation.score}/{evaluation.methodId === BASELINE_METHOD_ID ? 25 : 9}</span></div><p>{evaluation.note}</p><small>{evaluation.assessedBy?.name || "Usuario"} · {dateLabel(evaluation.assessedAt)} · Probabilidad {evaluation.likelihood}, impacto {evaluation.impact}{evaluation.matrixVersion ? ` · ${evaluation.matrixVersion}` : ""}</small></li>)}</ol></details>
             </div>
             <div className="risk-record-actions"><ShareLinkButton path={`/riesgos#risk-${encodeURIComponent(risk.id)}`} /><BookmarkButton userId={user?.roleTour ? null : user?.id} path={`/riesgos#risk-${encodeURIComponent(risk.id)}`} label={`Riesgo ${risk.id}`} /><button type="button" onClick={() => setAssistantFocus({ type: "risk", id: risk.id, title: risk.title })}><Bot size={15} /> Analizar con IA</button>{canManage && <><button onClick={() => startEdit(risk)}><Pencil size={15} /> Editar</button><button onClick={() => startAssessment(risk)}><ClipboardCheck size={15} /> Reevaluar</button><button onClick={() => startResponse(risk)}>Definir estrategia</button></>}</div>
           </article>)}</div>}
@@ -322,11 +345,15 @@ function Riesgos() {
           <label className="full-width">Plan de respuesta (opcional)<textarea maxLength="2000" value={form.responsePlan} onChange={(event) => setForm({ ...form, responsePlan: event.target.value })} placeholder="Acciones para reducir probabilidad o impacto" /></label>
           <label className="full-width">Auditoría relacionada (opcional)<select value={form.linkedAuditId} onChange={(event) => setForm({ ...form, linkedAuditId: event.target.value, orgUnitId: editing ? form.orgUnitId : "", businessContextReferences: [] })}><option value="">Sin auditoría relacionada</option>{audits.map((audit) =>                     <option key={audit.id} value={audit.id}>{displayAuditId(audit.id, audit.auditFolio || audit.folio)} · {audit.title}</option>)}</select></label>
         </>}
-        {!editing && <>
-          <label>Probabilidad<select value={form.likelihood} onChange={(event) => setForm({ ...form, likelihood: Number(event.target.value) })}><option value={1}>Baja (1)</option><option value={2}>Media (2)</option><option value={3}>Alta (3)</option></select></label>
-          <label>Impacto<select value={form.impact} onChange={(event) => setForm({ ...form, impact: Number(event.target.value) })}><option value={1}>Bajo (1)</option><option value={2}>Medio (2)</option><option value={3}>Alto (3)</option></select></label>
-          <p className="risk-score-preview full-width">Resultado: <b>{Number(form.likelihood) * Number(form.impact)} / 9 · {levelFor(Number(form.likelihood) * Number(form.impact))}</b></p>
-          <label className="full-width">Justificación de la evaluación<textarea required minLength="10" maxLength="1000" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Explica la evidencia que sustenta esta calificación." /></label>
+          {!editing && <>
+          <label className="full-width">Metodología<select value={assessmentMethod.id} onChange={(event) => selectAssessmentMethod(event.target.value)}>
+            <option value={BASELINE_METHOD_ID}>Matriz cualitativa VERA 5×5 · inherente</option>
+            <option value={LEGACY_METHOD_ID}>Matriz histórica VERA 3×3 · compatibilidad</option>
+          </select><small>{usesFiveByFive ? "Escala base versionada del proyecto; pendiente de validación por el responsable de riesgo antes de adoptarse como política institucional." : "Mantiene la escala histórica de este registro."}</small></label>
+          <label>Probabilidad<select value={form.likelihood} onChange={(event) => setForm({ ...form, likelihood: Number(event.target.value) })}>{likelihoodOptions.map((label, index) => <option value={index + 1} key={label}>{index + 1} · {label}</option>)}</select></label>
+          <label>Impacto<select value={form.impact} onChange={(event) => setForm({ ...form, impact: Number(event.target.value) })}>{impactOptions.map((label, index) => <option value={index + 1} key={label}>{index + 1} · {label}</option>)}</select></label>
+          <p className="risk-score-preview full-width">Resultado de riesgo {usesFiveByFive ? "inherente" : "histórico"}: <b>{previewScore} / {usesFiveByFive ? 25 : 9} · {previewLevel}</b>{usesFiveByFive && <small> · Matriz {assessmentMethod.matrixVersion || BASELINE_METHOD_FALLBACK.matrixVersion}</small>}</p>
+          <label className="full-width">Justificación de la evaluación<textarea required minLength="10" maxLength="1000" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Explica la evidencia que sustenta estas calificaciones." /></label>
         </>}
       </div>
       <div className="modal-actions"><button type="button" className="secondary-action" onClick={closeModal}>Cancelar</button><button type="submit" className="primary-action" disabled={saving || staleEdit || (!editing && !assessing && (orgUnitsLoading || Boolean(orgUnitsError)))}>{saving ? "Guardando..." : assessing ? "Guardar evaluación" : editing ? "Guardar cambios" : "Crear riesgo"}</button></div>

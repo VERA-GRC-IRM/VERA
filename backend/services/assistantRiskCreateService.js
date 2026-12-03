@@ -100,7 +100,8 @@ const handleRiskCreate = async (user, question, thread) => {
   }
   const draft = { type: "RISK_CREATE", data: input, operationId: randomUUID(),
     expiresAt: new Date(Date.now() + 5 * 60_000).toISOString() };
-  return response(`Revisa antes de registrar el riesgo:\nTítulo: ${core.data.title}\nDescripción: ${core.data.description}\nÁrea: ${core.data.area}\nProbabilidad: ${assessment.data.likelihood}; impacto: ${assessment.data.impact}; nivel: ${assessment.data.level} (${assessment.data.score}/9).\nJustificación: ${assessment.data.note}\nResponsable: ${core.data.ownerName}\nAuditoría relacionada: ${core.data.linkedAuditId || "ninguna"}\nPlan: ${core.data.responsePlan || "sin definir"}.\nEscribe «Confirmar riesgo» en los próximos cinco minutos; cualquier otra pregunta descarta esta vista previa.`,
+  const scoreMax = assessment.data.methodId === "vera-5x5-baseline-v1" ? 25 : 9;
+  return response(`Revisa antes de registrar el riesgo:\nTítulo: ${core.data.title}\nDescripción: ${core.data.description}\nÁrea: ${core.data.area}\nProbabilidad: ${assessment.data.likelihood}; impacto: ${assessment.data.impact}; nivel: ${assessment.data.level} (${assessment.data.score}/${scoreMax}).\nJustificación: ${assessment.data.note}\nResponsable: ${core.data.ownerName}\nAuditoría relacionada: ${core.data.linkedAuditId || "ninguna"}\nPlan: ${core.data.responsePlan || "sin definir"}.\nEscribe «Confirmar riesgo» en los próximos cinco minutos; cualquier otra pregunta descarta esta vista previa.`,
   "action-preview", { actionDraft: draft });
 };
 

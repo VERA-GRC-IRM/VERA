@@ -25,6 +25,9 @@ const relationFor = (risk, auditId) => {
         score: risk.score,
         level: risk.level,
         note: risk.note,
+        methodId: risk.methodId,
+        assessmentStage: risk.assessmentStage,
+        matrixVersion: risk.matrixVersion,
         status: risk.status || "OPEN"
       }
     : null;
@@ -40,6 +43,9 @@ const linksFor = (risk) => {
       score: risk.score,
       level: risk.level,
       note: risk.note,
+      methodId: risk.methodId,
+      assessmentStage: risk.assessmentStage,
+      matrixVersion: risk.matrixVersion,
       status: risk.status || "OPEN"
     });
   }
@@ -107,6 +113,9 @@ const createRiskForAudit = async (user, auditId, input) => {
     score: risk.score,
     level: risk.level,
     note: risk.note,
+    methodId: risk.methodId,
+    assessmentStage: risk.assessmentStage,
+    matrixVersion: risk.matrixVersion,
     status: risk.status || "OPEN"
   }]);
 };
@@ -125,6 +134,9 @@ const linkRiskToAudit = async (user, auditId, riskId, assessment = {}) => {
     score: assessment.score ?? risk.score,
     level: assessment.level ?? risk.level,
     note: assessment.note ?? risk.note,
+    methodId: assessment.methodId ?? risk.methodId,
+    assessmentStage: assessment.assessmentStage ?? risk.assessmentStage,
+    matrixVersion: assessment.matrixVersion ?? risk.matrixVersion,
     status: risk.status || "OPEN"
   };
   links.push(relation);
@@ -183,7 +195,10 @@ const evaluateRiskForAudit = async (user, auditId, riskId, body) => {
       impact: evaluated.impact,
       score: evaluated.score,
       level: evaluated.level,
-      note: evaluated.note
+      note: evaluated.note,
+      methodId: evaluated.methodId,
+      assessmentStage: evaluated.assessmentStage,
+      matrixVersion: evaluated.matrixVersion
     } : link);
   const current = await riskRepository.findById(riskId);
   return saveLinks(user, current, auditId, links);

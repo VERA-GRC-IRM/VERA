@@ -134,4 +134,36 @@ test("HU-14/HU-15 use persistent risk and control sources across HTTP requests",
   const audit = await fetch(`${base}/api/audit?action=RISK_REGISTERED&entityId=${risk.id}`, auth(1002));
   assert.equal(audit.status, 200);
   assert.equal((await audit.json()).entries[0].details.riskId, risk.id);
+
+  const baselineRiskResponse = await fetch(`${base}/api/risks`, auth(1000, "POST", {
+    title: "Riesgo inherente versionado", area: "Operaciones", ownerId: 1001,
+    description: "Una interrupción puede afectar la continuidad del servicio.",
+    likelihood: 3, impact: 4, methodId: "vera-5x5-baseline-v1", assessmentStage: "INHERENT",
+    note: "La frecuencia observada y el impacto potencial sustentan estas calificaciones."
+  }));
+  assert.equal(baselineRiskResponse.status, 201);
+  const baselineRisk = (await baselineRiskResponse.json()).risk;
+  const baselineControlResponse = await fetch(`${base}/api/controls`, auth(1000, "POST", {
+    title: "Control con evaluación por riesgo", description: "Una persona distinta documenta la revisión y sus excepciones.",
+    type: "DETECTIVE", frequency: "Monthly", ownerId: 1000, riskIds: [baselineRisk.id], rating: 4,
+    note: "La valoración preliminar inicial cuenta con evidencia de la operación reciente."
+  }));
+  assert.equal(baselineControlResponse.status, 201);
+  const baselineControl = (await baselineControlResponse.json()).control;
+  const pairResponse = await fetch(`${base}/api/controls/${baselineControl.id}/risks/${baselineRisk.id}/assessment`,
+    auth(1000, "POST", { designRating: 2, effectivenessRating: 5,
+      note: "La muestra confirma una revisión definida y excepciones tratadas.",
+      expectedStorageVersion: baselineControl.storageVersion, expectedUpdatedAt: baselineControl.updatedAt }));
+  assert.equal(pairResponse.status, 200);
+  assert.equal(tables.vera_controls.get(baselineControl.id).payload.riskAssessments[0].vulnerability, "Alto");
+  const storedRisk = await fetch(`${base}/api/risks`, auth(1000));
+  assert.equal((await storedRisk.json()).risks.find((item) => item.id === baselineRisk.id).residualAssessment.residualLevel, "Alto");
+  const storedControl = await fetch(`${base}/api/controls`, auth(1000));
+  assert.equal((await storedControl.json()).controls.find((item) => item.id === baselineControl.id).riskAssessments[0].isCurrent, true);
+  const changedControl = await fetch(`${base}/api/controls/${baselineControl.id}/evaluate`, auth(1000, "POST", {
+    rating: 2, note: "La revisión más reciente observó excepciones que deben corregirse."
+  }));
+  assert.equal(changedControl.status, 200);
+  const stalePairControl = await fetch(`${base}/api/controls`, auth(1000));
+  assert.equal((await stalePairControl.json()).controls.find((item) => item.id === baselineControl.id).riskAssessments[0].isCurrent, false);
 });

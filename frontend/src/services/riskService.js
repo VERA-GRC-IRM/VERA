@@ -20,6 +20,7 @@ export const getRisks = async (filters = {}) => {
   return (await request(`/?${query}`)).risks;
 };
 export const getRiskOwners = async () => (await request("/owners")).owners;
+export const getRiskMethods = async () => (await request("/methods")).methods;
 export const createRisk = async (risk) => (await request("/", { method: "POST", body: JSON.stringify(risk) })).risk;
 export const updateRisk = async (id, risk) => (await request(`/${id}`, { method: "PUT", body: JSON.stringify(risk) })).risk;
 export const evaluateRisk = async (id, assessment) => (await request(`/${id}/evaluate`, { method: "POST", body: JSON.stringify(assessment) })).risk;

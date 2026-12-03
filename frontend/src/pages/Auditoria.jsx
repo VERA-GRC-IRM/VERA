@@ -91,7 +91,7 @@ const describe = ({ action, target, details }) => {
     case "RISK_REGISTERED":
     case "RISK_UPDATED":
     case "RISK_EVALUATED":
-      return `${details.riskId} · ${details.title}${details.level ? ` · ${details.level} (${details.score}/9)` : ""}`;
+      return `${details.riskId} · ${details.title}${details.level ? ` · ${details.level} (${details.score}/${details.methodId === "vera-5x5-baseline-v1" ? 25 : 9})` : ""}`;
     case "CONTROL_REGISTERED":
     case "CONTROL_UPDATED":
     case "CONTROL_EVALUATED":

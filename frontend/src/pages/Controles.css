@@ -14,6 +14,18 @@
 .coverage-matrix thead th { position: sticky; top: 0; z-index: 1; background: var(--vera-surface); }
 .coverage-matrix tr > th:first-child { position: sticky; left: 0; z-index: 2; background: var(--vera-surface); }
 .coverage-matrix thead th:first-child { z-index: 3; }
+.pair-assessment-action { display: block; min-height: 32px; margin: 6px auto 0; padding: 5px 9px; border: 1px solid var(--vera-border); border-radius: 7px; color: var(--vera-accent); background: var(--vera-surface); font: inherit; font-size: 11px; cursor: pointer; }
+.pair-assessment-action:disabled { cursor: not-allowed; opacity: .6; }
+.pair-history-panel { margin: 18px 0; padding: 14px 16px; border: 1px solid var(--vera-border); border-radius: 10px; background: var(--vera-surface); color: var(--vera-text-strong); }
+.pair-history-panel summary { cursor: pointer; font-weight: 700; }
+.pair-history-panel li { padding: 10px 0; border-bottom: 1px solid var(--vera-border-soft); }
+.pair-history-panel p { margin: 5px 0; color: var(--vera-text-muted); }
+.pair-history-panel small { color: var(--vera-text-muted); }
+.pair-assessment-context,.pair-assessment-result { padding: 11px 13px; border-radius: 8px; background: var(--vera-surface-soft); color: var(--vera-text-strong); }
+.pair-assessment-context b,.pair-assessment-context span,.pair-assessment-context small { display: block; margin-bottom: 4px; }
+.pair-assessment-context small { color: var(--vera-text-muted); }
+.pair-assessment-result { margin: 0; border-inline-start: 3px solid var(--vera-accent); }
+.pair-rating-guidance { display: block; margin-top: 6px; color: var(--vera-text-muted); font-size: 12px; font-weight: 400; line-height: 1.45; }
 .coverage-matrix thead th span, .coverage-matrix tbody th small,
 .coverage-matrix td small, .coverage-legend span, .control-type,
 .effectiveness-pill, .control-history li small { font-size: 12px; }

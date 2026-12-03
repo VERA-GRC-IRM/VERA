@@ -571,7 +571,7 @@ function AuditoriasActivas() {
                       const relatedControls = controls.filter((control) => control.riskIds.includes(item.id));
                       return <div key={item.id} className="matrix-linked-risk">
                         <strong>{item.id} · {item.title}</strong>
-                        <p>{item.description} · Nivel {item.level} ({item.score}/9)</p>
+                        <p>{item.description} · Nivel {item.level} ({item.score}/{item.methodId === "vera-5x5-baseline-v1" ? 25 : 9})</p>
                         <p>Controles asociados: {relatedControls.length ? relatedControls.map((control) => `${control.id} · ${control.title} (${control.effectiveness}/5)`).join(", ") : "ninguno registrado"}.</p>
                       </div>;
                     }) : <p>No hay riesgos registrados vinculados a esta auditoría.</p>}

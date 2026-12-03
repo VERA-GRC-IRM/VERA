@@ -109,7 +109,8 @@ const createRiskForUser = async (user, input, operationId = null, options = {}) 
     ...(operationId ? { aiOperationId: operationId } : {}),
     createdBy: { id: user.id, name: user.username } });
   await logActivity({ actor: user, action: "RISK_REGISTERED",
-    details: { riskId: risk.id, title: risk.title, level: risk.level, score: risk.score } });
+    details: { riskId: risk.id, title: risk.title, level: risk.level, score: risk.score,
+      methodId: risk.methodId, assessmentStage: risk.assessmentStage, matrixVersion: risk.matrixVersion } });
   return risk;
 };
 

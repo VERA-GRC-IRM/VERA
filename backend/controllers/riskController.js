@@ -7,22 +7,28 @@ const { updateCoreForUser, updateOfflineDescriptionForUser } = require("../servi
 const { normalizeArea } = require("../utils/normalizeArea");
 const { filterByVisibleScope, projectVisibleAuditLinks } = require("../services/recordScopeVisibility");
 const riskAuditService = require("../services/riskAuditService");
+const controlRepository = require("../repositories/controlRepository");
+const { projectVisibleRiskRelations } = require("../services/recordScopeVisibility");
+const { summarizeResidualRisk } = require("../config/riskCalculationMethod");
 
 const text = (value) => String(value ?? "").trim();
 const listRisks = async (req, res) => {
   const { level, search, area } = req.query;
   const needle = text(search).toLowerCase();
-  const [allRisks, allAudits] = await Promise.all([riskRepository.getAll(), planningRepository.getAll()]);
-  let risks = await filterByVisibleScope(req.user, allRisks);
-  if (req.user.role === "AUDITOR") risks = risks.filter((risk) => risk.ownerId === req.user.id);
+  const [allRisks, allAudits, allControls] = await Promise.all([
+    riskRepository.getAll(), planningRepository.getAll(), controlRepository.getAll()
+  ]);
+  const visibleRelations = await projectVisibleRiskRelations(req.user, allRisks, allControls);
+  let risks = visibleRelations.risks;
   let visibleAudits = await filterByVisibleScope(req.user, allAudits);
   if (req.user.role === "AUDITOR") visibleAudits = visibleAudits.filter((audit) =>
     audit.responsibleId === req.user.id);
   risks = projectVisibleAuditLinks(risks, visibleAudits);
-  if (["Bajo", "Medio", "Alto"].includes(level)) risks = risks.filter((risk) => risk.level === level);
+  if (["Bajo", "Medio", "Moderado", "Alto", "Crítico"].includes(level)) risks = risks.filter((risk) => risk.level === level);
   if (area) risks = risks.filter((risk) => normalizeArea(risk.area) === normalizeArea(area));
   if (needle) risks = risks.filter((risk) => `${risk.title} ${risk.description} ${risk.area} ${risk.ownerName}`.toLowerCase().includes(needle));
-  res.json({ risks });
+  res.json({ risks: risks.map((risk) => ({ ...risk,
+    residualAssessment: summarizeResidualRisk(risk, visibleRelations.controls) })) });
 };
 
 const listOwners = async (req, res) => {
