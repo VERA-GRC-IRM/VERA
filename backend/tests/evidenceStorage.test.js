@@ -39,45 +39,118 @@ test("Almacén privado: CSV UTF-8 válido se sube y descarga; la ruta queda acot
 });
 
 test("Almacén privado: rechaza suplantación, UTF-8 inválido y respuestas no confiables", async (t) => {
-  const previous = { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SECRET_KEY };
-  const originalFetch = global.fetch;
+  const previous = {
+    url: process.env.SUPABASE_URL,
+    key: process.env.SUPABASE_SECRET_KEY
+  };
+
   t.after(() => {
-    global.fetch = originalFetch;
-    for (const [name, value] of [["SUPABASE_URL", previous.url], ["SUPABASE_SECRET_KEY", previous.key]]) {
-      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    for (const [name, value] of [
+      ["SUPABASE_URL", previous.url],
+      ["SUPABASE_SECRET_KEY", previous.key]
+    ]) {
+      if (value === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = value;
+      }
     }
   });
+
   process.env.SUPABASE_URL = "https://supabase.example";
   process.env.SUPABASE_SECRET_KEY = "sb_secret_test";
-  const upload = (mime, bytes) => storage.upload({ entityType: "RISK", entityId: "RSK-1", mime, bytes });
-  await assert.rejects(() => upload("text/csv", "no es un buffer"), (error) => error.status === 400);
-  await assert.rejects(() => upload("text/csv", Buffer.alloc(0)), (error) => error.status === 400);
-  await assert.rejects(() => upload("text/csv", Buffer.from([0xff])), (error) => error.status === 415);
-  await assert.rejects(() => upload("text/csv", Buffer.from("a\0b")), (error) => error.status === 415);
-  await assert.rejects(() => upload("application/octet-stream", CSV), (error) => error.status === 415);
-  await assert.rejects(() => storage.downloadBytes({ ...FILE, path: "../outside.csv" }),
-    (error) => error.status === 400);
+
+  const upload = (mime, bytes) =>
+    storage.upload({
+      entityType: "RISK",
+      entityId: "RSK-1",
+      mime,
+      bytes
+    });
+
+  // Validaciones de entrada: no necesitan conexión con Supabase.
+  await assert.rejects(
+    () => upload("text/csv", "no es un buffer"),
+    (error) => error.status === 400
+  );
+
+  await assert.rejects(
+    () => upload("text/csv", Buffer.alloc(0)),
+    (error) => error.status === 400
+  );
+
+  await assert.rejects(
+    () => upload("text/csv", Buffer.from([0xff])),
+    (error) => error.status === 415
+  );
+
+  await assert.rejects(
+    () => upload("text/csv", Buffer.from("a\0b")),
+    (error) => error.status === 415
+  );
+
+  await assert.rejects(
+    () => upload("application/octet-stream", CSV),
+    (error) => error.status === 415
+  );
+
+  await assert.rejects(
+    () => storage.downloadBytes({
+      ...FILE,
+      path: "../outside.csv"
+    }),
+    (error) => error.status === 400
+  );
+
+  // Un único mock; cambiamos su comportamiento por escenario.
+  let fetchBehavior;
+
   t.mock.method(
     globalThis,
     "fetch",
-    async () => new Response("rechazado", { status: 403 })
+    (...args) => fetchBehavior(...args)
   );
-  await assert.rejects(() => upload("text/csv", CSV), (error) => error.status === 503);
-  await assert.rejects(() => storage.downloadBytes(FILE), (error) => error.status === 503);
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async () => new Response(Buffer.from([0xff]), { status: 200 })
+
+  // Supabase rechaza la petición.
+  fetchBehavior = async () =>
+    new Response("rechazado", { status: 403 });
+
+  await assert.rejects(
+    () => upload("text/csv", CSV),
+    (error) => error.status === 503
   );
-  await assert.rejects(() => storage.downloadBytes(FILE), (error) => error.status === 503);
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async () => {
-      throw new Error("red caída");
-    }
+
+  await assert.rejects(
+    () => storage.downloadBytes(FILE),
+    (error) => error.status === 503
   );
-  await assert.rejects(() => upload("text/csv", CSV), (error) => error.status === 503);
-  await assert.rejects(() => storage.downloadBytes(FILE), (error) => error.status === 503);
-  await assert.rejects(() => storage.signedDownloadUrl(FILE), (error) => error.status === 503);
+
+  // Supabase responde con contenido no confiable.
+  fetchBehavior = async () =>
+    new Response(Buffer.from([0xff]), { status: 200 });
+
+  await assert.rejects(
+    () => storage.downloadBytes(FILE),
+    (error) => error.status === 503
+  );
+
+  // La conexión falla.
+  fetchBehavior = async () => {
+    throw new Error("red caída");
+  };
+
+  await assert.rejects(
+    () => upload("text/csv", CSV),
+    (error) => error.status === 503
+  );
+
+  await assert.rejects(
+    () => storage.downloadBytes(FILE),
+    (error) => error.status === 503
+  );
+
+  await assert.rejects(
+    () => storage.signedDownloadUrl(FILE),
+    (error) => error.status === 503
+  );
 });

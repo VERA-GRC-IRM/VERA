@@ -6,12 +6,9 @@ import { uploadResumableEvidence } from "../src/services/resumableEvidenceUpload
 test("TUS: propaga el error offline al crear una sesión", async (context) => {
   const previousFetch = globalThis.fetch;
   const previousStorage = globalThis.localStorage;
-  const previousCrypto = globalThis.crypto;
 
   const entries = new Map();
   const calls = [];
-
-  globalThis.crypto = webcrypto;
 
   globalThis.localStorage = {
     getItem: (key) => entries.get(key) ?? null,
@@ -19,21 +16,16 @@ test("TUS: propaga el error offline al crear una sesión", async (context) => {
     removeItem: (key) => entries.delete(key)
   };
 
-  globalThis.localStorage.setItem(
-    "user",
-    JSON.stringify({ id: 5 })
-  );
+  globalThis.localStorage.setItem("user", JSON.stringify({ id: 5 }));
 
   context.after(() => {
     globalThis.fetch = previousFetch;
     globalThis.localStorage = previousStorage;
-    globalThis.crypto = previousCrypto;
   });
 
-  const file = new Blob(
-    ["contenido de prueba"],
-    { type: "text/plain" }
-  );
+  const file = new Blob(["contenido de prueba"], {
+    type: "text/plain"
+  });
 
   Object.defineProperties(file, {
     name: { value: "respaldo.txt" },
@@ -58,27 +50,17 @@ test("TUS: propaga el error offline al crear una sesión", async (context) => {
   };
 
   await assert.rejects(
-    uploadResumableEvidence(
-      details,
-      file,
-      "text/plain",
-      "token"
-    ),
+    uploadResumableEvidence(details, file, "text/plain", "token"),
     /offline/
   );
 
   assert.equal(calls.length, 1);
-
-  assert.equal(
-    calls[0].url,
-    "/api/evidence/uploads/tus"
-  );
-
+  assert.equal(calls[0].url, "/api/evidence/uploads/tus");
   assert.equal(calls[0].method, "POST");
 
   assert.equal(
-    [...entries.keys()].some(
-      (key) => key.startsWith("vera:tus-upload:")
+    [...entries.keys()].some((key) =>
+      key.startsWith("vera:tus-upload:")
     ),
     false
   );
@@ -87,12 +69,9 @@ test("TUS: propaga el error offline al crear una sesión", async (context) => {
 test("TUS: conserva la sesión cuando falla la recuperación por desconexión", async (context) => {
   const previousFetch = globalThis.fetch;
   const previousStorage = globalThis.localStorage;
-  const previousCrypto = globalThis.crypto;
 
   const entries = new Map();
   const calls = [];
-
-  globalThis.crypto = webcrypto;
 
   globalThis.localStorage = {
     getItem: (key) => entries.get(key) ?? null,
@@ -100,21 +79,16 @@ test("TUS: conserva la sesión cuando falla la recuperación por desconexión", 
     removeItem: (key) => entries.delete(key)
   };
 
-  globalThis.localStorage.setItem(
-    "user",
-    JSON.stringify({ id: 5 })
-  );
+  globalThis.localStorage.setItem("user", JSON.stringify({ id: 5 }));
 
   context.after(() => {
     globalThis.fetch = previousFetch;
     globalThis.localStorage = previousStorage;
-    globalThis.crypto = previousCrypto;
   });
 
-  const file = new Blob(
-    ["contenido de prueba"],
-    { type: "text/plain" }
-  );
+  const file = new Blob(["contenido de prueba"], {
+    type: "text/plain"
+  });
 
   Object.defineProperties(file, {
     name: { value: "respaldo.txt" },
@@ -161,24 +135,15 @@ test("TUS: conserva la sesión cuando falla la recuperación por desconexión", 
   };
 
   await assert.rejects(
-    uploadResumableEvidence(
-      details,
-      file,
-      "text/plain",
-      "token"
-    ),
+    uploadResumableEvidence(details, file, "text/plain", "token"),
     /offline/
   );
 
+  assert.equal(calls.length, 1);
   assert.equal(
     calls[0].url,
     "/api/evidence/uploads/tus/session-1"
   );
-
   assert.equal(calls[0].method, "GET");
-
-  assert.equal(
-    entries.get(key),
-    "session-1"
-  );
+  assert.equal(entries.get(key), "session-1");
 });
