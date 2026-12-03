@@ -89,10 +89,6 @@ module.exports = {
   listUsers,
   updateUserRole,
   updateUserStatus,
-  listMyRoleRequests: async (req, res) => {
-    const current = await userRepository.findById(req.user.id);
-    res.json({ currentRole: current.role, requests: await roleRequests.listMine(req.user.id) });
-  },
   createRoleRequest: async (req, res) => {
     const requestedRole = String(req.body.role || "");
     const reason = String(req.body.reason || "").trim();

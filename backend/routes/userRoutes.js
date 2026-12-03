@@ -10,7 +10,6 @@ const {
   listUsers,
   updateUserRole,
   updateUserStatus,
-  listMyRoleRequests,
   createRoleRequest,
   listPendingRoleRequests,
   reviewRoleRequest
@@ -21,7 +20,6 @@ const {
 router.get("/", rateLimit({ windowMs: 15 * 60 * 1000, limit: 120,
   standardHeaders: "draft-8", legacyHeaders: false }), verifyToken, allowRoles(...USER_VIEW_ROLES), listUsers);
 
-router.get("/role-requests/me", verifyToken, listMyRoleRequests);
 router.post("/role-requests", verifyToken, createRoleRequest);
 router.get("/role-requests/pending", verifyToken, allowRoles(ROLES.SUPER_ADMIN), listPendingRoleRequests);
 router.post("/role-requests/:id/review", verifyToken, allowRoles(ROLES.SUPER_ADMIN), reviewRoleRequest);

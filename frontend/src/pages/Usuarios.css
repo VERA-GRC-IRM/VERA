@@ -270,11 +270,3 @@
   }
 }
 
-.role-request-form { display: grid; gap: 12px; max-width: 520px; margin-top: 16px; }
-.role-request-form label { font-weight: 650; color: light-dark(#173d49, var(--vera-accent)); }
-.role-request-form select, .role-request-form textarea {
-  width: 100%; padding: 10px 12px; border: 1px solid light-dark(#cad7dd, var(--vera-border));
-  border-radius: 8px; background: light-dark(white, var(--vera-surface)); color: light-dark(#173d49, var(--vera-accent)); font: inherit;
-}
-.role-request-form textarea { resize: vertical; }
-.role-request-form .users-primary { justify-self: start; }
