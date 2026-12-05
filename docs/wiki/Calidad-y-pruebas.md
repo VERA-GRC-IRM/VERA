@@ -1,5 +1,7 @@
 # Calidad y pruebas
 
+El [portafolio de calidad](https://github.com/VERA-GRC-IRM/VERA/wiki/Portafolio-de-calidad) reúne la entrega final del equipo. Abre el [PDF del corte](https://vera-grc-irm.github.io/VERA/cuts/vera-software-quality-portfolio-2026-12-04.pdf) para revisar la evaluación del 4 de diciembre de 2026 o consulta las [métricas del commit vigente](https://vera-grc-irm.github.io/VERA/#metricas-vigentes).
+
 Para una lectura ejecutiva con el SHA actual, estados y tiempos abre el [portal de calidad](https://vera-grc-irm.github.io/VERA/). La página [Estado de calidad](https://github.com/VERA-GRC-IRM/VERA/wiki/Estado-de-calidad) conserva un corte histórico documentado.
 
 VERA deja resultados accesibles desde GitHub Actions. Una persona sin entorno local puede ver el commit, el estado, los pasos, los logs y, cuando existen, los artefactos de cada corrida. **Lee siempre la corrida concreta**: un enlace a un workflow no garantiza que su última ejecución haya pasado.

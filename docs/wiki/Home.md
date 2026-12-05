@@ -17,6 +17,7 @@
 | Trabajar durante una desconexión | [Trabajo sin conexión](https://github.com/VERA-GRC-IRM/VERA/wiki/Sin-conexion) | [Alcance y ensayos](https://github.com/VERA-GRC-IRM/VERA/blob/main/docs/offline-mode.md) |
 | Intercambiar información con Microsoft | [Excel, Power BI y Teams](https://github.com/VERA-GRC-IRM/VERA/wiki/Integraciones-Microsoft) | [Estado y pasos de activación](https://github.com/VERA-GRC-IRM/VERA/blob/main/docs/product/microsoft-integrations.md) |
 | Revisar la calidad sin instalar software | [Plataforma de calidad de software](https://vera-grc-irm.github.io/VERA/) | [Calidad y pruebas](https://github.com/VERA-GRC-IRM/VERA/wiki/Calidad-y-pruebas) |
+| Consultar el portafolio de entrega | [PDF del corte](https://vera-grc-irm.github.io/VERA/cuts/vera-software-quality-portfolio-2026-12-04.pdf) | [Portafolio de calidad](https://github.com/VERA-GRC-IRM/VERA/wiki/Portafolio-de-calidad) |
 | Entender la organización y sus controles | [Gobierno de GitHub](https://github.com/VERA-GRC-IRM/VERA/wiki/Gobierno-de-GitHub) | [Estado de calidad](https://github.com/VERA-GRC-IRM/VERA/wiki/Estado-de-calidad) |
 | Seguir entregas y pendientes | [Cortes integrados](https://github.com/VERA-GRC-IRM/VERA/milestones?state=closed) | [Tablero público de entrega y aceptación](https://github.com/orgs/VERA-GRC-IRM/projects/1/views/2) |
 | Comprender cómo funciona | [Arquitectura](https://github.com/VERA-GRC-IRM/VERA/wiki/Arquitectura) | [Datos y Supabase](https://github.com/VERA-GRC-IRM/VERA/wiki/Datos-y-Supabase) |

@@ -1,6 +1,7 @@
 """Build a public, read-only quality index from GitHub Actions metadata."""
 
 import argparse
+import hashlib
 import html
 import io
 import json
@@ -19,6 +20,8 @@ REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "VERA-GRC-IRM/VERA")
 API = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 MAX_ARTIFACT_BYTES = 8 * 1024 * 1024
+PORTFOLIO_SHA = "39894bb585f0e5ba6ddb50a38403c6a548364833"
+PORTFOLIO_PDF = "cuts/vera-software-quality-portfolio-2026-12-04.pdf"
 WORKFLOWS = (
     ("Calidad de software", "quality.yml", "Backend, cobertura, lint, build y dependencias"),
     ("Navegadores y accesibilidad", "e2e.yml", "Diferida; ejecución manual conservada, fuera de los gates vigentes"),
@@ -94,6 +97,94 @@ def valid_count(value):
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
+def report_artifact(run, prefix):
+    run_id, attempt = run.get("id"), run.get("run_attempt")
+    if not all(valid_count(value) and value > 0 for value in (run_id, attempt)):
+        return None, None
+    listing = request_json(f"/repos/{REPOSITORY}/actions/runs/{run_id}/artifacts?per_page=100")
+    artifacts = listing.get("artifacts", []) if isinstance(listing, dict) else []
+    expected_name = f"{prefix}-{run_id}-{attempt}"
+    artifact = next((item for item in artifacts
+                     if item.get("name") == expected_name and not item.get("expired")), None)
+    if not artifact or not valid_count(artifact.get("id")) or not artifact["id"]:
+        return None, None
+    artifact_id = artifact["id"]
+    payload = request_bytes(f"/repos/{REPOSITORY}/actions/artifacts/{artifact_id}/zip")
+    return artifact_id, payload
+
+
+def read_report(archive, filename):
+    try:
+        member = archive.getinfo(filename)
+        if member.file_size <= 64 * 1024:
+            report = json.loads(archive.read(member))
+            return report if isinstance(report, dict) else {}
+    except (KeyError, OSError, ValueError, RuntimeError, zipfile.BadZipFile):
+        pass
+    return {}
+
+
+def test_counts(report):
+    counts = {key: report.get(key) for key in ("total", "passed", "failed")}
+    if all(valid_count(count) for count in counts.values()) and counts["total"] > 0:
+        if counts["passed"] + counts["failed"] <= counts["total"]:
+            return counts
+    return None
+
+
+def get_fields(obj, key):
+    value = obj.get(key)
+    return value if isinstance(value, dict) else {}
+
+
+def current_quality_evidence(run, main_sha):
+    """Publish only aggregates from the exact SHA and attempt of the main CI run."""
+    if not run or run.get("head_sha") != main_sha or run.get("status") != "completed":
+        return None
+    if run.get("conclusion") not in ("success", "failure"):
+        return None
+    artifact_id, payload = report_artifact(run, "vera-quality-report")
+    if payload is None:
+        return None
+    try:
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            report = read_report(archive, "quality-report.json")
+            ai_report = read_report(archive, "ai-evaluation.json")
+    except zipfile.BadZipFile:
+        return None
+    if (report.get("schemaVersion") != 1
+            or report.get("commit") != main_sha or report.get("testedSha") != main_sha
+            or report.get("status") not in ("PASS", "FAIL")):
+        return None
+
+    metrics = get_fields(report, "metrics")
+    coverage = get_fields(metrics, "backendCoverage")
+    coverage = {key: coverage.get(key) for key in ("linesPercent", "branchesPercent", "functionsPercent")}
+    if not all(type(value) in (int, float) and 0 <= value <= 100 for value in coverage.values()):
+        coverage = None
+    trace = get_fields(metrics, "traceability")
+    planned, related = trace.get("totalCases"), trace.get("casesWithRelatedSources")
+    trace = ({"planned": planned, "related": related}
+             if valid_count(planned) and valid_count(related) and related <= planned else None)
+    ai = (test_counts(ai_report)
+          if ai_report.get("commit") == main_sha and ai_report.get("modelCalls") == 0 else None)
+    seconds = report.get("durationSeconds")
+    duration = seconds if type(seconds) in (int, float) and 0 <= seconds <= 86400 else None
+    return {
+        "sha": main_sha,
+        "run_id": run["id"],
+        "run_attempt": run["run_attempt"],
+        "artifact_id": artifact_id,
+        "report_status": report["status"],
+        "backend": test_counts(get_fields(metrics, "tests")),
+        "frontend": test_counts(get_fields(metrics, "frontendTests")),
+        "coverage": coverage,
+        "ai_synthetic": ai,
+        "traceability": trace,
+        "duration_seconds": duration,
+    }
+
+
 def current_integral_report(run, main_sha):
     """Read only whitelisted aggregate metrics from the successful run's artifact."""
     if not run or run.get("status") != "completed" or run.get("conclusion") != "success":
@@ -101,27 +192,13 @@ def current_integral_report(run, main_sha):
     if run.get("head_sha") != main_sha or not valid_count(run.get("id")):
         return None
     run_id = run["id"]
-    attempt = run.get("run_attempt")
-    if not valid_count(attempt):
-        return None
-    expected_name = f"vera-classroom-quality-{run_id}-{attempt}"
-    listing = request_json(f"/repos/{REPOSITORY}/actions/runs/{run_id}/artifacts?per_page=100")
-    artifacts = listing.get("artifacts", []) if isinstance(listing, dict) else []
-    artifact = next((item for item in artifacts
-                     if item.get("name") == expected_name and not item.get("expired")), None)
-    if not artifact or not valid_count(artifact.get("id")):
-        return None
-    payload = request_bytes(f"/repos/{REPOSITORY}/actions/artifacts/{artifact['id']}/zip")
+    _, payload = report_artifact(run, "vera-classroom-quality")
     if payload is None:
         return None
     try:
         with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-            # upload-artifact removes the shared quality-report/ root from ZIP entries.
-            member = archive.getinfo("classroom-summary.json")
-            if member.file_size > 64 * 1024:
-                return None
-            report = json.loads(archive.read(member))
-    except (KeyError, OSError, ValueError, zipfile.BadZipFile, json.JSONDecodeError):
+            report = read_report(archive, "classroom-summary.json")
+    except zipfile.BadZipFile:
         return None
     if not isinstance(report, dict) or report.get("schemaVersion") != 1:
         return None
@@ -219,9 +296,12 @@ def render(output_dir):
     records = []
     core_passed = 0
     integral_run = None
+    quality_run = None
     integration_run = None
     for title, filename, scope in WORKFLOWS:
         run = latest_run(filename)
+        if filename == "quality.yml":
+            quality_run = run
         if filename == "classroom-quality.yml":
             integral_run = run
         if filename == "microsoft-integration-proof.yml":
@@ -259,6 +339,13 @@ def render(output_dir):
     commit_url = f"https://github.com/{REPOSITORY}/commit/{main_sha}"
     status = "Dos verificaciones vigentes aprobadas" if core_passed == 2 else f"{core_passed} de 2 verificaciones vigentes aprobadas"
     report = current_integral_report(integral_run, main_sha)
+    quality_evidence = current_quality_evidence(quality_run, main_sha)
+    quality_workflow_url = f"https://github.com/{REPOSITORY}/actions/workflows/quality.yml"
+    quality_run_url = (quality_run.get("html_url", quality_workflow_url)
+                       if quality_run and quality_run.get("head_sha") == main_sha else quality_workflow_url)
+    portfolio_bytes = (ROOT / "docs" / "testing" / PORTFOLIO_PDF).read_bytes()
+    portfolio_cut = {"date": "2026-12-04", "evaluated_sha": PORTFOLIO_SHA, "pdf": PORTFOLIO_PDF,
+                     "pdf_sha256": hashlib.sha256(portfolio_bytes).hexdigest()}
     release = latest_quality_release()
     release_url = release.get("html_url") if release else f"https://github.com/{REPOSITORY}/releases"
     release_tag = release.get("tag_name") if release else "Releases"
@@ -340,7 +427,7 @@ def render(output_dir):
   <meta name="description" content="VERA: resultados de calidad, trazabilidad e interoperabilidad con evidencia verificable en GitHub Actions.">
   <meta name="color-scheme" content="light">
   <link rel="icon" type="image/svg+xml" href="vera-mark.svg">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; script-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
   <title>VERA · Aseguramiento de calidad</title>
   <style>
     :root {{ color-scheme: light; --navy:#0b2343; --ink:#17283d; --green:#0b765f; --line:#dce5e8; --muted:#536579; --paper:#f4f7f8; }}
@@ -394,6 +481,22 @@ def render(output_dir):
       <div class="metric"><span>Consulta en vivo</span><b id="live-checked">Pendiente</b><span id="publication-time">Publicación: {escape(generated)}</span></div>
     </section>
     <p class="live-alert pending" id="live-alert" role="status" aria-live="polite">Esta es la instantánea publicada. Al abrir la página se consulta GitHub para confirmar el estado actual.</p>
+    <section class="panel archive" id="portafolio" aria-labelledby="portfolio-title"><div>
+      <div class="eyebrow dark">ENTREGA FINAL · CORTE FIJO</div><h2 id="portfolio-title">Software Quality Portfolio</h2>
+      <p>4 de diciembre de 2026 · <a href="https://github.com/{escape(REPOSITORY)}/commit/{PORTFOLIO_SHA}"><code>{PORTFOLIO_SHA[:8]}</code></a> · Versión pública de la entrega del equipo.</p></div>
+      <div class="archive-links"><a href="{PORTFOLIO_PDF}">Abrir PDF ↗</a>
+      <a href="#metricas-vigentes">Consultar métricas de main ↗</a></div></section>
+    <section class="panel" id="metricas-vigentes" aria-labelledby="quality-title">
+      <div class="section-head"><div><div class="eyebrow dark">GITHUB ACTIONS · MAIN</div>
+      <h2 id="quality-title">Métricas y evidencia vigentes</h2></div>
+      <a id="quality-run-link" href="{escape(quality_run_url)}">Abrir corrida y logs ↗</a></div>
+      <p class="evidence-note" id="quality-note" role="status">Consultando el commit y la corrida en GitHub.</p>
+      <div id="quality-cards" class="kpi-grid" hidden></div>
+      <div class="links">
+        <a id="quality-artifact-link" hidden>Abrir artefacto de la corrida ↗</a>
+        <a id="quality-trace-link" href="https://github.com/{escape(REPOSITORY)}/blob/main/docs/testing/case-evidence-register.md">Registro de casos ↗</a>
+        <a href="status.json">Datos publicados (JSON) ↗</a>
+      </div></section>
     <section class="panel integration-panel" id="integraciones-microsoft" aria-labelledby="integration-title">
       <div class="eyebrow dark">INTEROPERABILIDAD · EVIDENCIA</div><h2 id="integration-title">Excel, Power BI y Teams</h2>
       <p>VERA comprueba automáticamente archivos Excel, el contrato de tablas para Power BI y los enlaces de Teams con datos sintéticos. El informe y los libros de ejemplo están en la corrida. Publicar en Power BI Service o entregar mensajes en Teams necesita un entorno Microsoft autorizado.</p>
@@ -434,6 +537,9 @@ def render(output_dir):
   <script src="live-status.js" defer></script>
 </body></html>"""
     output_dir.mkdir(parents=True, exist_ok=True)
+    portfolio_output = output_dir / PORTFOLIO_PDF
+    portfolio_output.parent.mkdir(parents=True, exist_ok=True)
+    portfolio_output.write_bytes(portfolio_bytes)
     (output_dir / "index.html").write_text(page, encoding="utf-8", newline="\n")
     generated_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
     (output_dir / "status.json").write_text(
@@ -446,6 +552,8 @@ def render(output_dir):
             "core_passed": core_passed,
             "core_total": 2,
             "workflows": records,
+            "quality_evidence": quality_evidence,
+            "portfolio_cut": portfolio_cut,
             "integral_evidence": {
                 "run_url": run_url,
                 "status": "PASS" if report else "NO DISPONIBLE PARA MAIN",
@@ -472,9 +580,26 @@ def render(output_dir):
         f"- Commit actual de main: `{main_sha}`",
         f"- CI vigente: {core_passed}/2 verificaciones principales aprobadas; navegadores diferidos",
         f"- Informe integral del SHA actual: {'PASS' if report else 'no disponible'} — {run_url}",
+        f"- [Workflow de calidad del corte]({quality_run_url})",
+        f"- [Portafolio fijo del 4 de diciembre de 2026]({PORTFOLIO_PDF}), SHA evaluado: `{PORTFOLIO_SHA}`",
         f"- Corte archivado: [{release_tag}]({release_url})",
         "",
     ]
+    if quality_evidence:
+        markdown.append(f"- Runner de calidad: {quality_evidence['report_status']}")
+        for key, label in (("backend", "Backend"), ("frontend", "Frontend"), ("ai_synthetic", "IA sintética")):
+            counts = quality_evidence[key]
+            if counts:
+                markdown.append(f"- {label}: {counts['passed']}/{counts['total']}; {counts['failed']} fallidas")
+        coverage = quality_evidence["coverage"]
+        if coverage:
+            markdown.append(f"- Líneas: {coverage['linesPercent']:.2f} %; ramas: {coverage['branchesPercent']:.2f} %; funciones: {coverage['functionsPercent']:.2f} %")
+        trace = quality_evidence["traceability"]
+        if trace:
+            markdown.append(f"- Trazabilidad en CI: {trace['related']}/{trace['planned']} casos con fuente relacionada")
+        artifact_url = (f"https://github.com/{REPOSITORY}/actions/runs/{quality_evidence['run_id']}"
+                        f"/artifacts/{quality_evidence['artifact_id']}")
+        markdown.extend([f"- [Artefacto de calidad del commit]({artifact_url})", ""])
     if report:
         markdown.extend([
             f"- Backend: {report['backend']['passed']}/{report['backend']['total']} pruebas",

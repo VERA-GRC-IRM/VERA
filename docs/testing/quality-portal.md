@@ -2,6 +2,16 @@
 
 La [plataforma de calidad](https://vera-grc-irm.github.io/VERA/) ofrece una vista pública y de solo lectura del commit actual de `main`, el estado de las corridas de calidad, CodeQL, evaluación sintética de IA, aceptación de roles en Preview, smoke de Production, ensayos específicos del modo sin conexión e informe integral. La matriz **general** de navegadores permanece visible como [deuda técnica #300](https://github.com/VERA-GRC-IRM/VERA/issues/300), con ejecución manual y fuera de los gates vigentes. La matriz **offline** de seis perfiles es otra corrida manual y sintética; no cierra esa deuda ni acredita dispositivos físicos. **Al abrirla**, la plataforma consulta la API pública de GitHub y vuelve a hacerlo al recuperar el foco o cada cinco minutos mientras esté visible. Si GitHub no responde, marca el estado como **sin confirmar**; no deja una instantánea anterior presentada como vigente. GitHub puede servir hasta 60 segundos de caché y una corrida tarda en aparecer o terminar: «en vivo» no significa latencia cero.
 
+## Portafolio y métricas de main
+
+El [portafolio de calidad](https://vera-grc-irm.github.io/VERA/cuts/vera-software-quality-portfolio-2026-12-04.pdf) se publica como una copia fija del corte del 4 de diciembre de 2026. Su commit evaluado es `39894bb585f0e5ba6ddb50a38403c6a548364833`. En `status.json`, `portfolio_cut` registra la fecha, el SHA evaluado y la huella SHA-256 de los bytes públicos del PDF.
+
+La sección [Métricas y evidencia vigentes](https://vera-grc-irm.github.io/VERA/#metricas-vigentes) toma sus cifras de `quality.yml`, que se ejecuta con cada push a `main`. Publica backend, frontend, cobertura de líneas/ramas/funciones, IA sintética, casos con fuentes, duración y enlaces a la corrida y al artefacto. Antes de mostrar las cifras, compara el SHA, el ID de la corrida y el número de intento publicados con GitHub. Si CI sigue en curso, cambió el intento o falta el artefacto, mantiene el enlace de la corrida y señala que las cifras aún no están disponibles. Los fallos se muestran con su estado y los datos que haya producido el reporte.
+
+La publicación extrae agregados numéricos del artefacto en GitHub Actions. El navegador consulta el JSON público del portal y metadatos públicos de GitHub. Los artefactos y logs originales conservan sus permisos y plazos de retención.
+
+## Informe integral
+
 Cuando el informe integral aprobado del mismo SHA y de la misma corrida publicada está disponible, presenta recuentos de backend e IA, cobertura de líneas, ramas y funciones, duración, auditoría npm y trazabilidad. Navegadores muestra **Diferida**, nunca un recuento inventado. Si cambia `main` o aparece una corrida integral nueva, oculta esas cifras hasta que la publicación correspondiente esté lista. Cada resultado abre la ejecución original de GitHub Actions con sus pasos, logs, duración y artefactos disponibles. La publicación también incluye una [bitácora Markdown](https://vera-grc-irm.github.io/VERA/status.md) y [datos JSON](https://vera-grc-irm.github.io/VERA/status.json): son **instantáneas fechadas**, no respuestas en vivo.
 
 La fila **Supabase local** enlaza un [ensayo de migraciones y restauración sintética](local-supabase-rehearsal.md) en una base desechable. Ese resultado no es un respaldo de producción ni cierra la verificación de persistencia real.

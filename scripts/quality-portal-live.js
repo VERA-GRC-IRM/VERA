@@ -21,6 +21,11 @@
     ciLabel: document.getElementById("ci-label"),
     ciStatus: document.getElementById("ci-status"),
     commit: document.getElementById("main-commit"),
+    qualityCards: document.getElementById("quality-cards"),
+    qualityNote: document.getElementById("quality-note"),
+    qualityRun: document.getElementById("quality-run-link"),
+    qualityArtifact: document.getElementById("quality-artifact-link"),
+    qualityTrace: document.getElementById("quality-trace-link"),
     cards: document.getElementById("integral-cards"),
     integralNote: document.getElementById("integral-note"),
     integralLink: document.getElementById("integral-run-link"),
@@ -35,20 +40,24 @@
   let lastCheck = 0;
   let requestInFlight = false;
 
-  async function githubJson(path) {
+  async function getJson(url) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(`${apiBase}${path}`, {
+      const response = await fetch(url, {
         cache: "no-store",
-        headers: { Accept: "application/vnd.github+json" },
+        headers: { Accept: "application/json" },
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error(`GitHub API: ${response.status}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return await response.json();
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  function githubJson(path) {
+    return getJson(apiBase + path);
   }
 
   function runUrl(run, filename) {
@@ -97,11 +106,89 @@
     elements.integralNote.textContent = message;
   }
 
+  function clearQuality(message) {
+    elements.qualityCards.hidden = true;
+    elements.qualityArtifact.hidden = true;
+    elements.qualityArtifact.removeAttribute("href");
+    elements.qualityNote.textContent = message;
+  }
+
+  function qualityCard(label, value, detail) {
+    const card = document.createElement("article");
+    card.className = "kpi";
+    const title = document.createElement("span");
+    title.className = "kpi-label";
+    title.textContent = label;
+    const number = document.createElement("strong");
+    number.textContent = value;
+    const description = document.createElement("span");
+    description.textContent = detail;
+    card.append(title, number, description);
+    return card;
+  }
+
+  async function refreshQuality(run, sha) {
+    elements.qualityRun.href = runUrl(run?.head_sha === sha ? run : null, "quality.yml");
+    elements.qualityTrace.href = `https://github.com/${repository}/blob/${sha}/docs/testing/case-evidence-register.md`;
+    if (!run || run.head_sha !== sha) {
+      clearQuality("Aún no se ha registrado una corrida de calidad para este commit.");
+      return;
+    }
+    if (run.status !== "completed") {
+      clearQuality("La corrida de calidad está en curso.");
+      return;
+    }
+    if (!["success", "failure"].includes(run.conclusion)) {
+      clearQuality("La corrida terminó sin un resultado publicable. Consulta sus logs.");
+      return;
+    }
+    try {
+      const key = `${run.id}-${run.run_attempt}-${Math.floor(Date.now() / minRefreshMs)}`;
+      const snapshot = await getJson(`status.json?quality=${key}`);
+      const evidence = snapshot.quality_evidence;
+      if (snapshot.repository !== repository || snapshot.main_sha !== sha ||
+          !evidence || evidence.sha !== sha || evidence.run_id !== run.id ||
+          evidence.run_attempt !== run.run_attempt) {
+        clearQuality("Las cifras verificadas de esta corrida aún no están disponibles en el portal. Consulta su Summary.");
+        return;
+      }
+      const cards = [];
+      for (const [label, counts] of [
+        ["Backend", evidence.backend], ["Frontend", evidence.frontend], ["IA sintética", evidence.ai_synthetic],
+      ]) {
+        if (counts) cards.push(qualityCard(label, `${counts.passed}/${counts.total}`, `${counts.failed} fallidas`));
+      }
+      const coverage = evidence.coverage;
+      if (coverage) cards.push(qualityCard("Cobertura de backend", `${coverage.linesPercent.toFixed(2)} %`,
+        `Líneas · ${coverage.branchesPercent.toFixed(2)} % ramas · ${coverage.functionsPercent.toFixed(2)} % funciones`));
+      const trace = evidence.traceability;
+      if (trace) cards.push(qualityCard("Trazabilidad", `${trace.related}/${trace.planned}`, "Casos planeados con fuente vinculada"));
+      if (evidence.duration_seconds !== null) {
+        cards.push(qualityCard("Tiempo de verificación", `${evidence.duration_seconds.toFixed(2)} s`, "Duración del runner de calidad"));
+      }
+      elements.qualityCards.replaceChildren(...cards);
+      elements.qualityCards.hidden = cards.length === 0;
+      elements.qualityNote.textContent = `Commit ${sha.slice(0, 12)} · Runner: ${evidence.report_status}. ${
+        run.conclusion === "failure" ? "El workflow reportó un fallo. Consulta sus jobs." :
+          "La trazabilidad mide fuentes vinculadas. La aceptación en producción tiene su propia evidencia."
+      }`;
+      if (Number.isSafeInteger(evidence.artifact_id) && evidence.artifact_id > 0) {
+        elements.qualityArtifact.href = `https://github.com/${repository}/actions/runs/${run.id}/artifacts/${evidence.artifact_id}`;
+        elements.qualityArtifact.hidden = false;
+      }
+    } catch (_) {
+      clearQuality("No se pudieron cargar las cifras publicadas de esta corrida. Consulta su Summary.");
+    }
+  }
+
   function markUnverified() {
     elements.ciLabel.textContent = "CI sin confirmar";
     elements.ciStatus.textContent = "Consultar GitHub Actions";
     elements.checked.textContent = "No disponible";
     elements.tableTitle.textContent = "Última instantánea publicada";
+    clearQuality("No se pudo confirmar el commit vigente. Consulta GitHub Actions.");
+    elements.qualityRun.href = runUrl(null, "quality.yml");
+    elements.qualityTrace.href = `https://github.com/${repository}/blob/main/docs/testing/case-evidence-register.md`;
     elements.integrationStatus.textContent = "Sin confirmar";
     elements.integrationStatus.className = "pill unknown";
     elements.integrationSha.textContent = "—";
@@ -185,6 +272,9 @@
       elements.integrationDate.textContent = integration ? utcDate(integration.created_at) : "No disponible";
       elements.integrationDuration.textContent = duration(integration);
       elements.integrationLink.href = runUrl(integration, "microsoft-integration-proof.yml");
+
+      clearQuality("Verificando las cifras de la corrida vigente.");
+      await refreshQuality(runs.get("quality.yml"), sha);
 
       const integral = runs.get("classroom-quality.yml");
       elements.integralLink.href = runUrl(integral, "classroom-quality.yml");
