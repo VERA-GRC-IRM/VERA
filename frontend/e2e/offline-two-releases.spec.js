@@ -65,10 +65,13 @@ test("a real application release replaces the installed PWA without losing an en
     await page.reload();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
     await expect(page.locator('script[type="module"]')).toHaveAttribute("src", oldScript);
-    await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase sintética para dos releases VERA 2026");
-    await page.getByLabel("Repite la frase").fill("Frase sintética para dos releases VERA 2026");
+    await page.getByLabel(/^(Frase local|Frase de desbloqueo)$/).fill("Frase sintética para dos releases VERA 2026");
+    await page.getByLabel(/^(Repetir frase local|Repite la frase)$/).fill("Frase sintética para dos releases VERA 2026");
     await page.getByRole("button", { name: "Crear espacio" }).click();
-    await openOfflineSection(page, "Borradores y trabajo pendiente");
+    await expect(page.getByRole("heading", { name: /^(Espacio desbloqueado|Prepara tu copia local)$/ })).toBeVisible();
+    if (await page.locator("summary").filter({ hasText: "Borradores y trabajo pendiente" }).count()) {
+      await openOfflineSection(page, "Borradores y trabajo pendiente");
+    }
     await page.getByLabel("Título").fill("Nota creada en la versión anterior");
     await page.getByLabel("Nota", { exact: true }).fill("Debe seguir disponible tras instalar la versión nueva.");
     await page.getByRole("button", { name: "Guardar borrador local" }).click();

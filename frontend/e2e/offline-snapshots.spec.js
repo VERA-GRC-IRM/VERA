@@ -45,7 +45,7 @@ test("selected authorized data opens offline and an online denial is never repla
   await page.route("**/api/dashboard", (route) => route.fulfill({ status: 403, contentType: "application/json", body: '{"message":"Sin permiso vigente"}' }));
   await page.reload();
   await expect(page.getByRole("alert")).toContainText("Sin permiso vigente");
-  await expect(page.getByRole("heading", { name: "Panel de Portafolio" })).not.toBeVisible();
+  await expect(page.getByText("Indicadores del periodo seleccionado.")).not.toBeVisible();
   await page.goto("/sin-conexion");
   await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase exclusiva de prueba 2026");
   await page.getByRole("button", { name: "Desbloquear" }).click();
@@ -63,7 +63,7 @@ test("selected authorized data opens offline and an online denial is never repla
       .then((response) => response.status).catch(() => 0));
     expect(apiStatus).toBe(0);
   }
-  await expect(page.getByRole("heading", { name: "Panel de Portafolio" })).not.toBeVisible();
+  await expect(page.getByText("Indicadores del periodo seleccionado.")).not.toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Mostrando copia local" })).toHaveCount(0);
 });
 
