@@ -33,7 +33,7 @@ test("readiness distinguishes saved sections, local notes and work awaiting serv
   await page.getByRole("button", { name: "Guardar borrador local" }).click();
   await expect(page.locator(".offline-draft-list li")).toHaveCount(2);
   await expect(status).toContainText("1Trabajos pendientes de envío", { timeout: 15000 });
-  await expect(status).toContainText("Sin red detectada");
+  await expect(status).toContainText("Sin internet");
   await page.getByRole("link", { name: "Ver trabajo local guardado" }).click();
   const filters = page.getByRole("group", { name: "Filtrar trabajo local" });
   await filters.getByRole("button", { name: "Para enviar (1)" }).click();

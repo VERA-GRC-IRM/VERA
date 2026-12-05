@@ -273,6 +273,7 @@ test("Espacio de IA: avisa si faltan compromisos en las prioridades", async ({ p
     signals: [{ key: "highRisks", label: "Riesgos altos", count: 2, path: "/riesgos" }]
   } }));
   await page.goto("/asistente");
+  await page.getByText("Ver señales del portafolio", { exact: true }).click();
   await expect(page.getByText("Los compromisos no están disponibles", { exact: false })).toBeVisible();
   await expect(page.getByRole("region", { name: "Prioridades actuales" }).getByText("Riesgos altos")).toBeVisible();
 });
@@ -1234,6 +1235,7 @@ test("Copiloto: explica prioridades y enlaza solo registros visibles", async ({ 
       source: { path: "/riesgos#risk-RSK-1", sourceId: "risks:RSK-1" } }]
   } }));
   await page.goto("/asistente");
+  await page.getByText("Ver señales del portafolio", { exact: true }).click();
   const panel = page.getByRole("region", { name: "Prioridades explicables" });
   await expect(panel.getByRole("link", { name: "Riesgo de proveedores" })).toHaveAttribute("href", "/riesgos#risk-RSK-1");
   await expect(panel.getByText(/Controles por revisar: 1/)).toBeVisible();
@@ -1252,7 +1254,7 @@ test("Copiloto: un borrador de propuesta requiere revisión y guardado manual", 
   } }));
   let created = 0;
   await page.route("**/api/planning/auditors", (route) => route.fulfill({ json: { auditors: [] } }));
-  await page.route("**/api/planning", (route) => {
+  await page.route("**/api/planning/audits", (route) => {
     if (route.request().method() === "POST") created += 1;
     return route.fulfill({ json: { proposals: [] } });
   });
@@ -1370,10 +1372,11 @@ test("Copiloto: el conteo por área abre los mismos filtros exactos en riesgos",
       path: "/riesgos?level=Alto&area=Gesti%C3%B3n+Financiera", filter: { area: "Gestión Financiera" } },
     citations: [], references: []
   } }));
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [] } }));
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [] } }));
   let riskRequests = 0;
   await page.route("**/api/risks**", (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/methods")) return route.fulfill({ json: { methods: [] } });
     expect(url.searchParams.get("level")).toBe("Alto");
     expect(url.searchParams.get("area")).toBe("Gestión Financiera");
     riskRequests += 1;
@@ -1513,7 +1516,7 @@ test("Copiloto: abre un riesgo en panel contextual y lo envía como alcance", as
     id: "RSK-22", title: "Riesgo de acceso", description: "Accesos pendientes de revisión.",
     level: "Alto", score: 6, area: "Operaciones", ownerName: "Auditor", evaluations: [], responsePlan: ""
   }] } }));
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [] } }));
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [] } }));
   await page.route("**/api/assistant/status", (route) => route.fulfill({ json: { available: true, mode: "read-only" } }));
   await page.route("**/api/assistant/ask", (route) => {
     expect(route.request().postDataJSON().focus).toEqual({ type: "risk", id: "RSK-22" });
@@ -1539,7 +1542,7 @@ test("Copiloto: separa los hilos de dos riesgos", async ({ page }) => {
     { id: "RSK-B", title: "Riesgo B", description: "Segundo riesgo de prueba", level: "Medio", score: 4,
       area: "Operaciones", ownerName: "Auditor", evaluations: [], responsePlan: "" }
   ] } }));
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [] } }));
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [] } }));
   await page.route("**/api/assistant/status", (route) => route.fulfill({ json: { available: true, mode: "read-only" } }));
   const requests = [];
   await page.route("**/api/assistant/ask", async (route) => {

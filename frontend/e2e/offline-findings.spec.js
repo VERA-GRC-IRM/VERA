@@ -156,6 +156,7 @@ test("an explicit retry reuses the same finding operation after a lost response"
 
 test("auditors cannot stage findings for risks they do not own", async ({ page }) => {
   await prepare(page, { ownerId: 702 });
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await expect(page.getByRole("button", { name: "Guardar hallazgo local" })).toBeDisabled();
   await expect(page.getByText("Solo aparecerán relaciones elegibles en las copias vigentes.")).toBeVisible();
 });

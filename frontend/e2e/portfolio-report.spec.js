@@ -13,8 +13,10 @@ test("RF-29: report follows applied filters and exports a CSV", async ({ page })
     });
     return route.fulfill({ json: {
       asOf: "2026-10-21T12:00:00.000Z", scope: "Portafolio visible para tu rol", total: 1,
+      indicators: { audits: 1, risks: 1, controls: 0, findings: 0, evidence: 0, plannedHours: 0,
+        executedHours: 0, auditsWithPlannedHours: 0, auditsWithExecutedHours: 0 },
       rows: [{ audit, risks: [{ id: "RSK-782", title: "Riesgo operativo" }],
-        controls: [], findings: [], evidenceCount: 0 }]
+        controls: [], findings: [], evidence: [], evidenceCount: 0 }]
     } });
   });
   await page.goto("/auditorias");

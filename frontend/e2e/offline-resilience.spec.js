@@ -92,6 +92,7 @@ test("an encrypted backup restores only with the original phrase and never expos
   await page.getByLabel("Título").fill("Nota de recuperación");
   await page.getByLabel("Nota", { exact: true }).fill("Conservar el borrador durante un cambio de dispositivo.");
   await page.getByRole("button", { name: "Guardar borrador local" }).click();
+  await openOfflineSection(page, "Respaldo y almacenamiento");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Descargar copia cifrada" }).click()
@@ -139,6 +140,7 @@ test("an encrypted backup can be restored in a separate mobile browser context w
   await page.getByLabel("Nota", { exact: true }).fill("Este borrador debe seguir disponible sin red.");
   await page.getByRole("button", { name: "Guardar borrador local" }).click();
   await expect(page.getByText("Nota portátil")).toBeVisible();
+  await openOfflineSection(page, "Respaldo y almacenamiento");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Descargar copia cifrada" }).click()

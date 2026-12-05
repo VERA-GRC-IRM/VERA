@@ -133,7 +133,7 @@ test("preparation packs select sections without downloading or bypassing authori
   await expect(page.getByText(/0 de \d+ secciones seleccionadas/)).toBeVisible();
 });
 
-test("a module opens its own offline preparation with no implicit download", async ({ page }) => {
+test("the offline workspace only downloads sections after explicit selection and confirmation", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("token", "browser-test-token");
     localStorage.setItem("user", JSON.stringify({ id: 203, name: "Auditor", role: "AUDITOR" }));
@@ -148,13 +148,17 @@ test("a module opens its own offline preparation with no implicit download", asy
   await expect(page.getByRole("heading", { name: "Panel de Portafolio" })).toBeVisible();
   const mobileMenu = page.getByRole("button", { name: "Abrir menú de navegación" });
   if (await mobileMenu.isVisible()) await mobileMenu.click();
-  await page.getByRole("button", { name: "Preparar esta vista sin conexión" }).click();
-  await expect(page).toHaveURL(/\/sin-conexion\?seccion=dashboard$/);
+  await page.getByRole("navigation", { name: "Módulos principales" })
+    .getByRole("button", { name: "Sin conexión" }).click();
+  await expect(page).toHaveURL(/\/sin-conexion$/);
   await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase para preparar el panel 2026");
   await page.getByLabel("Repite la frase").fill("Frase para preparar el panel 2026");
   await page.getByRole("button", { name: "Crear espacio" }).click();
-  await expect(page.getByRole("checkbox", { name: "Panel de Portafolio" })).toBeChecked();
+  const dashboardSection = page.getByRole("checkbox", { name: "Panel de Portafolio" });
+  await expect(dashboardSection).not.toBeChecked();
   const beforeCapture = dashboardReads;
+  await dashboardSection.check();
+  expect(dashboardReads).toBe(beforeCapture);
   await page.getByRole("button", { name: "Guardar secciones en este dispositivo" }).click();
   await expect(page.getByText("Panel de Portafolio: guardado")).toBeVisible();
   expect(dashboardReads).toBe(beforeCapture + 1);

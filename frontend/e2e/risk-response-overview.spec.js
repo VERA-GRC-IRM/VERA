@@ -15,7 +15,7 @@ test("seguimiento: cuenta y filtra propuestas por fecha sin alterar el registro"
     { ...base, id: "RSK-FUTURO", title: "Revisión futura de ejemplo", responseDecisions: [decision("2999-01-01")] }
   ];
   const queries = [];
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [] } }));
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [] } }));
   await page.route("**/api/org-units/available", (route) => route.fulfill({ json: { units: [] } }));
   await page.route("**/api/risk-library/", (route) => route.fulfill({ json: { templates: [], categories: [] } }));
   await page.route("**/api/business-context", (route) => route.fulfill({ json: { records: [] } }));

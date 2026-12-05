@@ -12,7 +12,7 @@ test("risk creation chooses only a manageable entity or inherits the linked audi
     { id: unitId, code: "LE_A", name: "Entidad A", accessLevel: "MANAGE" },
     { id: viewOnlyId, code: "LE_B", name: "Entidad B", accessLevel: "VIEW" }
   ] } }));
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [
     { id: "AUD-100", title: "Auditoría A", status: "ACTIVE", orgUnitId: unitId }
   ] } }));
   await page.route("**/api/risks/**", (route) => {
@@ -31,7 +31,7 @@ test("risk creation chooses only a manageable entity or inherits the linked audi
   });
 
   await page.goto("/riesgos");
-  await page.getByRole("button", { name: "Registrar riesgo" }).click();
+  await page.locator("header").getByRole("button", { name: "Registrar riesgo", exact: true }).click();
   const form = page.locator("form.risk-modal");
   const scope = form.getByLabel("Ámbito empresarial");
   await expect(scope.locator("option")).toHaveCount(2);
@@ -45,7 +45,7 @@ test("risk creation chooses only a manageable entity or inherits the linked audi
   await expect(page.getByText("Riesgo registrado.")).toBeVisible();
   expect(requests[0].orgUnitId).toBe(unitId);
 
-  await page.getByRole("button", { name: "Registrar riesgo" }).click();
+  await page.locator("header").getByRole("button", { name: "Registrar riesgo", exact: true }).click();
   const linkedForm = page.locator("form.risk-modal");
   await linkedForm.getByLabel("Auditoría relacionada (opcional)").selectOption("AUD-100");
   await expect(linkedForm.getByLabel("Ámbito empresarial")).toHaveValue("Entidad A");
@@ -69,12 +69,12 @@ test("risk creation waits for the entity directory and offers a retry on error",
       ? route.fulfill({ status: 503, json: { message: "Servicio de entidades no disponible." } })
       : route.fulfill({ json: { units: [] } });
   });
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [] } }));
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [] } }));
   await page.route("**/api/risks/**", (route) => route.fulfill({ json: route.request().url().endsWith("/owners")
     ? { owners: [] } : { risks: [] } }));
 
   await page.goto("/riesgos");
-  await page.getByRole("button", { name: "Registrar riesgo" }).click();
+  await page.locator("header").getByRole("button", { name: "Registrar riesgo", exact: true }).click();
   const form = page.locator("form.risk-modal");
   await expect(form.getByText("No se pudieron consultar las entidades.")).toBeVisible();
   await expect(form.getByRole("button", { name: "Crear riesgo" })).toBeDisabled();

@@ -112,7 +112,11 @@ function Riesgos() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [filters, canManage]);
-  useEffect(() => { getRiskMethods().then(setRiskMethods).catch(() => {}); }, []);
+  useEffect(() => {
+    getRiskMethods().then((methods) => {
+      if (Array.isArray(methods) && methods.length) setRiskMethods(methods);
+    }).catch(() => {});
+  }, []);
   useEffect(() => {
     const target = location.hash.slice(1);
     if (/^risk-[A-Za-z0-9-]+$/.test(target)) document.getElementById(target)?.scrollIntoView({ block: "center" });

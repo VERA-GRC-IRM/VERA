@@ -6,7 +6,7 @@ test("los cambios de una estrategia no se pierden al cerrar o cambiar de vista",
   const risk = { id: "RSK-TEST", title: "Exposición operativa", description: "Escenario sintético de operación.",
     area: "Operaciones", ownerId: 3, ownerName: "Gerencia", level: "Medio", score: 4,
     likelihood: 2, impact: 2, evaluations: [], responseDecisions: [] };
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [] } }));
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [] } }));
   await page.route("**/api/org-units/available", (route) => route.fulfill({ json: { units: [] } }));
   await page.route("**/api/risk-library/", (route) => route.fulfill({ json: { templates: [], categories: [] } }));
   await page.route("**/api/business-context", (route) => route.fulfill({ json: { records: [] } }));
@@ -39,7 +39,7 @@ test("una propuesta iniciada conserva el texto si se cancela el cierre", async (
   await useSession(page, "GERENTE", 3);
   await page.route("**/api/org-units/available", (route) => route.fulfill({ json: { units: [] } }));
   await page.route("**/api/planning/auditors", (route) => route.fulfill({ json: { auditors: [] } }));
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [] } }));
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [] } }));
   await page.goto("/planificacion");
   await page.getByRole("button", { name: "Nueva propuesta" }).click();
   const form = page.locator("form.proposal-modal");

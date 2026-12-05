@@ -13,6 +13,7 @@ test("Una pregunta natural en la barra global abre IA con el texto listo, sin en
   let sent = 0;
   await page.route("**/api/assistant/ask", (route) => { sent += 1; return route.abort(); });
   await page.goto("/dashboard");
+  await expect(page.getByRole("button", { name: "Buscar en VERA" })).toBeVisible();
   await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog", { name: "Buscar en VERA" });
   await search.getByRole("searchbox", { name: "Buscar secciones, acciones y registros" })
