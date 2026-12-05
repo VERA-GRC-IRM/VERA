@@ -1,4 +1,6 @@
-form label:has(:required)::before {
+form label:has(:required)::before,
+form label:has(+ :required)::before,
+form label:has(+ div :required)::before {
   content: "* ";
   color: var(--vera-danger);
   font-weight: 800;
@@ -9,4 +11,21 @@ form label:has(:required)::before {
   grid-column: 1 / -1;
   color: var(--vera-text-muted);
   font-size: 12px;
+}
+
+form :is(input, select, textarea):user-invalid {
+  border-color: var(--vera-danger);
+  outline-color: var(--vera-danger);
+}
+
+form label:has(:user-invalid)::after,
+form label:has(+ :user-invalid)::after,
+form label:has(+ div :user-invalid)::after {
+  content: "Revisa este campo: es obligatorio o no cumple el formato.";
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  color: var(--vera-danger);
+  font-size: 12px;
+  font-weight: 600;
 }
