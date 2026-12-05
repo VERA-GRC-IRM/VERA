@@ -19,6 +19,7 @@
 
 **Evidencia y operación**
 
+- [Portafolio de calidad](https://github.com/VERA-GRC-IRM/VERA/wiki/Portafolio-de-calidad)
 - [Estado de calidad](https://github.com/VERA-GRC-IRM/VERA/wiki/Estado-de-calidad)
 - [Gobierno de GitHub](https://github.com/VERA-GRC-IRM/VERA/wiki/Gobierno-de-GitHub)
 - [Calidad y pruebas](https://github.com/VERA-GRC-IRM/VERA/wiki/Calidad-y-pruebas)

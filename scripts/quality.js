@@ -65,7 +65,14 @@ function elapsed(start) {
 const extractMetrics = () => {
   const testOutput = results.find((result) => result.name === "Pruebas y cobertura")?.stdout ?? "";
   const allOutput = results.map((result) => `${result.stdout}\n${result.stderr}`).join("\n");
-  const readCount = (label) => Number(testOutput.match(new RegExp(`(?:ℹ\\s+|#\\s*)${label}\\s+(\\d+)`, "i"))?.[1] ?? 0);
+  const frontendOutput = results.find((result) => result.name === "Pruebas unitarias de voz")?.stdout ?? "";
+  const readCount = (output, label) => output.match(new RegExp(`(?:ℹ\\s+|#\\s*)${label}\\s+(\\d+)`, "i"))?.[1];
+  const testCounts = (output) => {
+    const counts = ["tests", "pass", "fail"].map((label) => readCount(output, label));
+    if (counts.some((count) => count === undefined)) return null;
+    const [total, passed, failed] = counts.map(Number);
+    return { total, passed, failed };
+  };
   const coverage = testOutput.match(/all files\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)/i);
   const auditMatches = [...allOutput.matchAll(/found\s+(\d+)\s+vulnerabilities?/gi)];
   const jsBundle = allOutput.match(/index-[^\s]+\.js\s+([\d.]+)\s*kB/i);
@@ -80,7 +87,8 @@ const extractMetrics = () => {
   }
 
   return {
-    tests: { total: readCount("tests"), passed: readCount("pass"), failed: readCount("fail") },
+    tests: testCounts(testOutput) ?? { total: 0, passed: 0, failed: 0 },
+    frontendTests: testCounts(frontendOutput),
     backendCoverage: coverage ? {
       linesPercent: Number(coverage[1]),
       branchesPercent: Number(coverage[2]),

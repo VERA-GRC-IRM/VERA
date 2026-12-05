@@ -11,7 +11,8 @@
 
 <p align="center">
   <a href="https://github.com/VERA-GRC-IRM/VERA/wiki">Centro de conocimiento</a> ·
-  <a href="https://vera-grc-irm.github.io/VERA/">Plataforma de calidad de software</a> ·
+  <a href="https://vera-grc-irm.github.io/VERA/#metricas-vigentes">Calidad en main</a> ·
+  <a href="https://vera-grc-irm.github.io/VERA/cuts/vera-software-quality-portfolio-2026-12-04.pdf">Portafolio de calidad (PDF)</a> ·
   <a href="https://github.com/VERA-GRC-IRM/VERA/releases">Cortes verificables</a> ·
   <a href="https://www.vera-digital-systems.com/acerca">Conoce VERA</a> ·
   <a href="https://www.youtube.com/shorts/X2RuivSwSVo">Tráiler de VERA</a> ·
@@ -77,6 +78,8 @@ Las herramientas para buscar registros, compartir vistas, guardar accesos rápid
 El intercambio con Excel, el modelo de análisis para Power BI y el uso de enlaces en Teams se explican en la [guía de integraciones Microsoft](docs/product/microsoft-integrations.md). La [vitrina de interoperabilidad](https://vera-grc-irm.github.io/VERA/#integraciones-microsoft) lleva a la última demostración automática y sus archivos, distinguiendo las conexiones corporativas pendientes.
 
 ## Aseguramiento de calidad en tres pasos
+
+El [portafolio de calidad (PDF)](docs/testing/cuts/vera-software-quality-portfolio-2026-12-04.pdf) conserva el corte de entrega del **4 de diciembre de 2026**, commit `39894bb`. Las [métricas vigentes](https://vera-grc-irm.github.io/VERA/#metricas-vigentes) cambian con `main` y enlazan a la corrida y el artefacto que las produjeron. La [Wiki del portafolio](https://github.com/VERA-GRC-IRM/VERA/wiki/Portafolio-de-calidad) explica cómo revisar ambos.
 
 1. **Entender la solución:** recorre el [centro de conocimiento](https://github.com/VERA-GRC-IRM/VERA/wiki), que separa producto, arquitectura, permisos y estado de aceptación.
 2. **Ver resultados sin instalar nada:** abre el [portal público de calidad](https://vera-grc-irm.github.io/VERA/), que resume el commit, resultados y tiempos con enlaces a las corridas. Para ejecutar el informe integral, abre [VERA — Calidad y pruebas completas](https://github.com/VERA-GRC-IRM/VERA/actions/workflows/classroom-quality.yml). La [guía de dos minutos](docs/testing/professor-quick-run.md) explica los límites.
