@@ -26,12 +26,13 @@ const roles = [
   { username: "jefatura", role: "JEFATURA" },
 ];
 const sharedRoutes = [
-  "/api/dashboard", "/api/planning", "/api/planning/active",
+  "/api/dashboard", "/api/planning/audits", "/api/planning/active",
   "/api/planning/search?q=VERA", "/api/risks", "/api/controls",
   "/api/evidence", "/api/notifications", "/api/findings",
   "/api/audit/recent", "/api/assistant/status",
 ];
 const restrictedRoutes = [
+  { path: "/api/planning", allowed: ["SUPER_ADMIN", "DIRECTOR", "GERENTE", "JEFATURA"] },
   { path: "/api/audit", allowed: ["SUPER_ADMIN"] },
   { path: "/api/users", allowed: ["SUPER_ADMIN", "DIRECTOR"] },
   { path: "/api/risks/owners", allowed: ["SUPER_ADMIN", "GERENTE"] },

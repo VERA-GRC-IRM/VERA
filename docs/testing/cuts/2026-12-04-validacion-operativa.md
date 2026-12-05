@@ -1,0 +1,37 @@
+# Validación operativa del 4 de diciembre de 2026
+
+Usamos el [commit de VERA `e630e75`](https://github.com/VERA-GRC-IRM/VERA/commit/e630e751eeb70971fdfe38a5200cce790a57a6b3). Este anexo complementa el [corte académico `39894bb`](2026-12-04-resultados-verificados.md). El código de la aplicación era igual en ambos commits. Los datos y las cuentas de estas pruebas fueron sintéticos. La columna de pendientes indica dónde aún falta evidencia para emitir un dictamen.
+
+| Frente | Qué pasó en la prueba | Qué queda abierto |
+| --- | --- | --- |
+| Roles | **PASS**. 33/33 comprobaciones en la API real con Supabase local para Super Admin, Dirección, Gerencia, Jefatura y Auditor. En Vercel Preview, 88/88 comprobaciones de sesión y lectura con los cinco roles. Auditor recibió 403 en el tablero de Planificación y pudo consultar sus auditorías asignadas por la ruta autorizada. | Sesiones, permisos y asignaciones reales por rol en el despliegue de producción. [#127](https://github.com/VERA-GRC-IRM/VERA/issues/127) |
+| Persistencia | **PASS en el retest local**. La propuesta de auditoría, el riesgo y el control conservaron sus datos en SQL después de reiniciar PostgreSQL. Una instancia nueva de VERA abrió sesiones nuevas y pudo leer el expediente y sus relaciones. | Confirmar el mismo recorrido y la persistencia de archivos y otros registros en Supabase Production. [#129](https://github.com/VERA-GRC-IRM/VERA/issues/129) |
+| Carga | **FAIL local**. k6 aplicó rampas de 150 y 250 usuarios virtuales a la lectura de la API del panel. De 39 830 solicitudes, 599 respondieron 200 y 39 231 respondieron 429 (98.50 % de fallos frente al objetivo de menos de 1 %). El p95 fue 161.36 ms contando también los rechazos. | Corrida con infraestructura, datos y concurrencia representativos en staging autorizado. [#130](https://github.com/VERA-GRC-IRM/VERA/issues/130) |
+| Restauración | **PASS en el retest local**. Se restauraron las tres tablas de la muestra y la secuencia de folios en otra base PostgreSQL. Coincidieron las huellas de los tres registros. La fase de `pg_restore` tomó 606 ms. | Restaurar una copia representativa en un destino aislado y medir tiempo y punto recuperables. Falta comprobar archivos, permisos y calendario efectivo de copias. [#131](https://github.com/VERA-GRC-IRM/VERA/issues/131) |
+| Accesibilidad | **3/7 PASS, 4/7 FAIL** en Edge local. Pasaron acceso por teclado, pestañas del panel con teclado y ausencia de desbordamiento horizontal del panel a 640 px. Tres capturas de acceso repitieron el mismo hallazgo de nombre accesible. El panel presentó un hallazgo de contraste. | Corregir ambos hallazgos y repetir en las vistas afectadas. Faltan revisión manual con lector de pantalla, zoom real y dispositivos físicos. [#132](https://github.com/VERA-GRC-IRM/VERA/issues/132) |
+
+## Evidencia y trazabilidad
+
+- [Resultados por comprobación en JSON](2026-12-04-validacion-operativa.json). Contiene los resultados locales, carga, cortes y enlaces a corridas de GitHub.
+- [Primer intento de roles en Vercel Preview](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47479160924). 82/83. El guion esperaba 200 para Auditor en `GET /api/planning` y la política vigente requiere 403. Se corrigió esa expectativa y se añadió la comprobación de la ruta de auditorías asignadas. [Retest en GitHub Actions](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47479975793).
+- [Permisos de los cinco roles](../../product/role-access-review.md) · [Guion reproducible para Preview](../../../scripts/preview-role-acceptance.mjs). Casos relacionados **TC-03, TC-10, TC-29, TC-55, TC-58 y TC-80**. Localmente Jefatura creó una propuesta, Gerencia la aprobó e inició, y Dirección, Jefatura y Auditor recibieron 403 al intentar esa aprobación. Un Auditor vio el expediente asignado y quedó fuera del expediente ajeno.
+- [Ensayo Supabase en GitHub Actions](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478444545) · [Artefacto JSON del ensayo](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478444545/artifacts/15915417281). CI aplicó 45 migraciones, comprobó acceso directo denegado a 12 tablas privadas y verificó la persistencia de dos filas VERA y tres eventos de bitácora tras reiniciar PostgreSQL. También restauró una fila sintética de prueba. En el ensayo ampliado, el primer acceso inmediatamente después del reinicio devolvió 503 mientras el servicio de datos arrancaba. El primer respaldo selectivo falló al omitir la secuencia de folio. El retest esperó una respuesta 200 de la API de datos y respaldó la secuencia junto con las tablas. Casos relacionados **TC-10, TC-44, TC-46, TC-62 y TC-74**.
+- [Escenario k6 original](../../../performance/dashboard-load.js). **TC-31, TC-32 y TC-67**. Ensayo de 270.29 s con la aplicación compilada en local, datos sintéticos en memoria, una credencial de laboratorio y una única IP de origen. El límite de solicitudes permaneció activo. El umbral de p95 de 1 500 ms incluyó 429 y el de comprobaciones HTTP/JSON falló (50.75 % frente a >99 %). Cero respuestas 5xx. Los usuarios virtuales representan concurrencia en el guion.
+- [Matriz de seis perfiles de navegador en GitHub Actions](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749). La matriz usa respuestas simuladas de API. **TC-08, TC-33, TC-35, TC-37 y TC-70**. En la revisión local adicional, Edge ejecutó la compilación de VERA con API local real y datos en memoria. En el acceso, axe señaló `label-content-name-mismatch` en `.access-brand` a 1280 px, 640 px y 390 px con móvil emulado. En el panel señaló `color-contrast` en `.guided-tour-header > div > span`. Los 640 px ensayan un área útil equivalente al zoom de 200 % desde 1280 px.
+
+## Matriz de navegadores
+
+Los seis perfiles fallaron. Playwright registró 299 aprobadas, 137 fallidas y 362 sin ejecutar al alcanzar el límite global de 15 minutos de cada perfil. Los recuentos suman ejecuciones por perfil, con casos repetidos entre navegadores. Los logs incluyen tiempos de espera de selectores en auditorías, asistente e inicio de sesión. La prueba axe de inicio de sesión también registró el problema en `.access-brand`. Sigue abierto el [seguimiento de la suite de navegadores #300](https://github.com/VERA-GRC-IRM/VERA/issues/300).
+
+| Perfil y log | Pasaron | Fallaron | Sin ejecutar |
+| --- | ---: | ---: | ---: |
+| [Chromium escritorio](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930312) | 52 | 24 | 57 |
+| [Chrome](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930281) | 52 | 24 | 57 |
+| [Edge](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930056) | 52 | 24 | 57 |
+| [Firefox](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930264) | 53 | 23 | 57 |
+| [Chromium móvil](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930266) | 45 | 21 | 67 |
+| [Chromium tablet](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930246) | 45 | 21 | 67 |
+
+## Decisión de entrega
+
+Se mantiene la recomendación de **demostración controlada**. Hoy la sesión disponible de Supabase no incluía el proyecto VERA de producción y no había un staging autorizado con credenciales de carga. El [seguimiento general de aceptación](https://github.com/VERA-GRC-IRM/VERA/issues/113) queda abierto. El PDF conserva la matriz de 80 casos y sus estados del corte original, y suma este anexo fechado con su propia evidencia.

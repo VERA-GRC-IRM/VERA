@@ -3,6 +3,8 @@
 SHA evaluado: [39894bb585f0e5ba6ddb50a38403c6a548364833](https://github.com/VERA-GRC-IRM/VERA/commit/39894bb585f0e5ba6ddb50a38403c6a548364833).
 Fuente primaria: [corrida Software quality, Node.js 22](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47201228197) y [job con el log de subpruebas](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47201228197/job/144593104618).
 
+El [anexo de validación operativa](2026-12-04-validacion-operativa.md) agrega resultados posteriores de roles, persistencia, carga, restauración y accesibilidad con sus entornos y casos relacionados.
+
 Los 78 casos originales conservan sus identificadores. Se añaden TC-79 y TC-80 solamente al portafolio para RF-15 y RF-34.
 PASS identifica la comprobación automatizada en el alcance descrito. Parcial identifica una observación que cubre solo parte del caso. Los números de subprueba corresponden a la salida TAP del backend dentro de ese job.
 

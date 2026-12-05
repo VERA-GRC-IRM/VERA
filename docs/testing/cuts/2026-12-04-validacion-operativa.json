@@ -1,0 +1,497 @@
+{
+  "evaluated_commit": "e630e751eeb70971fdfe38a5200cce790a57a6b3",
+  "academic_cut_commit": "39894bb585f0e5ba6ddb50a38403c6a548364833",
+  "date_in_monterrey": "2026-12-04",
+  "preview": {
+    "deployment_sha": "9a48c46b6b27d36a7e2d91cc2ee857d26bb38ec7",
+    "initial": {
+      "passed": 82,
+      "total": 83,
+      "run": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47479160924"
+    },
+    "corrected": {
+      "passed": 88,
+      "total": 88,
+      "run": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47479975793"
+    }
+  },
+  "database_ci": {
+    "migrations": 45,
+    "private_tables": 12,
+    "persisted_vera_rows": 2,
+    "persisted_ledger_events": 3,
+    "restored_probe_rows": 1,
+    "run": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478444545",
+    "artifact": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478444545/artifacts/15915417281"
+  },
+  "browser_matrix": {
+    "run": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749",
+    "outcome": "FAIL",
+    "scope": "mocked API responses",
+    "timeout_minutes_per_profile": 15,
+    "profiles": [
+      {
+        "profile": "desktop-chromium",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930312",
+        "passed": 52,
+        "failed": 24,
+        "not_run": 57
+      },
+      {
+        "profile": "google-chrome",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930281",
+        "passed": 52,
+        "failed": 24,
+        "not_run": 57
+      },
+      {
+        "profile": "microsoft-edge",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930056",
+        "passed": 52,
+        "failed": 24,
+        "not_run": 57
+      },
+      {
+        "profile": "desktop-firefox",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930264",
+        "passed": 53,
+        "failed": 23,
+        "not_run": 57
+      },
+      {
+        "profile": "mobile-chromium",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930266",
+        "passed": 45,
+        "failed": 21,
+        "not_run": 67
+      },
+      {
+        "profile": "tablet-chromium",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930246",
+        "passed": 45,
+        "failed": 21,
+        "not_run": 67
+      }
+    ]
+  },
+  "local_supabase": {
+    "started_at": "2026-12-05T04:40:57.927Z",
+    "finished_at": "2026-12-05T04:41:08.508Z",
+    "first_attempt": [
+      {
+        "area": "persistencia",
+        "name": "Proceso nuevo de VERA: sesión nueva y lectura del expediente con relaciones",
+        "outcome": "FAIL",
+        "ms": 63,
+        "actualStatus": 503,
+        "reason": "HTTP status mismatch"
+      },
+      {
+        "area": "restauración",
+        "name": "Dump lógico PostgreSQL de tres tablas VERA a una base distinta",
+        "outcome": "FAIL",
+        "ms": 715,
+        "actualStatus": null,
+        "reason": "docker exited 1"
+      }
+    ],
+    "retest": [
+      {
+        "area": "roles",
+        "name": "API sin sesión",
+        "outcome": "PASS",
+        "ms": 23,
+        "status": 401
+      },
+      {
+        "area": "roles",
+        "name": "SUPER_ADMIN inicia sesión",
+        "outcome": "PASS",
+        "ms": 197,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "SUPER_ADMIN panel",
+        "outcome": "PASS",
+        "ms": 38,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "SUPER_ADMIN planificación",
+        "outcome": "PASS",
+        "ms": 12,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "SUPER_ADMIN expedientes",
+        "outcome": "PASS",
+        "ms": 9,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "SUPER_ADMIN usuarios",
+        "outcome": "PASS",
+        "ms": 11,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "DIRECTOR inicia sesión",
+        "outcome": "PASS",
+        "ms": 100,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "DIRECTOR panel",
+        "outcome": "PASS",
+        "ms": 32,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "DIRECTOR planificación",
+        "outcome": "PASS",
+        "ms": 19,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "DIRECTOR expedientes",
+        "outcome": "PASS",
+        "ms": 11,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "DIRECTOR usuarios",
+        "outcome": "PASS",
+        "ms": 14,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "GERENTE inicia sesión",
+        "outcome": "PASS",
+        "ms": 97,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "GERENTE panel",
+        "outcome": "PASS",
+        "ms": 15,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "GERENTE planificación",
+        "outcome": "PASS",
+        "ms": 19,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "GERENTE expedientes",
+        "outcome": "PASS",
+        "ms": 9,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "GERENTE usuarios",
+        "outcome": "PASS",
+        "ms": 4,
+        "status": 403
+      },
+      {
+        "area": "roles",
+        "name": "JEFATURA inicia sesión",
+        "outcome": "PASS",
+        "ms": 83,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "JEFATURA panel",
+        "outcome": "PASS",
+        "ms": 12,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "JEFATURA planificación",
+        "outcome": "PASS",
+        "ms": 11,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "JEFATURA expedientes",
+        "outcome": "PASS",
+        "ms": 12,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "JEFATURA usuarios",
+        "outcome": "PASS",
+        "ms": 4,
+        "status": 403
+      },
+      {
+        "area": "roles",
+        "name": "AUDITOR inicia sesión",
+        "outcome": "PASS",
+        "ms": 84,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "AUDITOR panel",
+        "outcome": "PASS",
+        "ms": 15,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "AUDITOR planificación",
+        "outcome": "PASS",
+        "ms": 5,
+        "status": 403
+      },
+      {
+        "area": "roles",
+        "name": "AUDITOR expedientes",
+        "outcome": "PASS",
+        "ms": 10,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "AUDITOR usuarios",
+        "outcome": "PASS",
+        "ms": 4,
+        "status": 403
+      },
+      {
+        "area": "roles",
+        "name": "Jefatura crea propuesta",
+        "outcome": "PASS",
+        "ms": 154,
+        "status": 201
+      },
+      {
+        "area": "roles",
+        "name": "JEFATURA no puede aprobar",
+        "outcome": "PASS",
+        "ms": 5,
+        "status": 403
+      },
+      {
+        "area": "roles",
+        "name": "DIRECTOR no puede aprobar",
+        "outcome": "PASS",
+        "ms": 5,
+        "status": 403
+      },
+      {
+        "area": "roles",
+        "name": "AUDITOR no puede aprobar",
+        "outcome": "PASS",
+        "ms": 6,
+        "status": 403
+      },
+      {
+        "area": "roles",
+        "name": "Gerencia aprueba e inicia",
+        "outcome": "PASS",
+        "ms": 92,
+        "status": 200
+      },
+      {
+        "area": "roles",
+        "name": "Auditor encuentra el expediente asignado y no uno ajeno",
+        "outcome": "PASS",
+        "ms": 238,
+        "visibleAssigned": 1,
+        "visibleUnassigned": 0
+      },
+      {
+        "area": "roles",
+        "name": "Gerencia crea un riesgo y control ligados al expediente",
+        "outcome": "PASS",
+        "ms": 70,
+        "status": 201
+      },
+      {
+        "area": "persistencia",
+        "name": "Contraste SQL independiente de las tres escrituras",
+        "outcome": "PASS",
+        "ms": 432,
+        "matchedRecords": 3
+      },
+      {
+        "area": "persistencia",
+        "name": "Reinicio de PostgreSQL desechable y relectura SQL",
+        "outcome": "PASS",
+        "ms": 1059,
+        "matchedRecords": 3
+      },
+      {
+        "area": "persistencia",
+        "name": "API de datos lista tras reinicio",
+        "outcome": "PASS",
+        "ms": 1852,
+        "status": 200
+      },
+      {
+        "area": "persistencia",
+        "name": "Proceso nuevo de VERA: sesión nueva y lectura del expediente con relaciones",
+        "outcome": "PASS",
+        "ms": 311,
+        "matchedRecords": 3,
+        "roleSession": "new"
+      },
+      {
+        "area": "restauración",
+        "name": "Dump lógico PostgreSQL de tres tablas VERA a una base distinta",
+        "outcome": "PASS",
+        "ms": 1218,
+        "matchedRecords": 3,
+        "restoreMs": 606,
+        "scope": "three synthetic tables; pre-data and data only"
+      }
+    ]
+  },
+  "load_local": {
+    "started_at": "2026-12-05T04:32:02.733Z",
+    "finished_at": "2026-12-05T04:36:33.981Z",
+    "duration_seconds": 270.29,
+    "endpoint": "/api/dashboard",
+    "virtual_user_levels": [
+      150,
+      250
+    ],
+    "total_requests": 39830,
+    "http_status_counts": {
+      "200": 599,
+      "429": 39231
+    },
+    "failure_pct": 98.496,
+    "checks_pct": 50.752,
+    "p95_ms_including_rejections": 161.36,
+    "thresholds": {
+      "failure_pct_below": 1,
+      "checks_pct_above": 99,
+      "p95_ms_below": 1500
+    },
+    "scope": "Local isolated loopback; in-memory synthetic data, one IP and test credential, rate limit active.",
+    "outcome": "FAIL"
+  },
+  "accessibility_edge_local": {
+    "start": "2026-12-05T04:40:12.297Z",
+    "end": "2026-12-05T04:40:17.401Z",
+    "mode": "Built frontend, live local backend with in-memory data; axe, keyboard and emulated viewports.",
+    "cases": [
+      {
+        "area": "accesibilidad",
+        "name": "Acceso/1280",
+        "outcome": "FAIL",
+        "violations": [
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": [
+              [
+                ".access-brand"
+              ]
+            ]
+          }
+        ],
+        "horizontalOverflow": false
+      },
+      {
+        "area": "accesibilidad",
+        "name": "Acceso/640 equivalente a 200%",
+        "outcome": "FAIL",
+        "violations": [
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": [
+              [
+                ".access-brand"
+              ]
+            ]
+          }
+        ],
+        "horizontalOverflow": false
+      },
+      {
+        "area": "accesibilidad",
+        "name": "Acceso/móvil emulado",
+        "outcome": "FAIL",
+        "violations": [
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": [
+              [
+                ".access-brand"
+              ]
+            ]
+          }
+        ],
+        "horizontalOverflow": false
+      },
+      {
+        "area": "accesibilidad",
+        "name": "En teclado, correo → contraseña → envío de acceso",
+        "outcome": "PASS",
+        "ms": 160,
+        "result": "Acceso y navegación por teclado"
+      },
+      {
+        "area": "accesibilidad",
+        "name": "Panel real local/1280",
+        "outcome": "FAIL",
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": [
+              [
+                ".guided-tour-header > div > span"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "area": "accesibilidad",
+        "name": "Panel real: foco y cambio de pestaña por teclado",
+        "outcome": "PASS",
+        "ms": 30,
+        "activeTab": "Asignado a ti"
+      },
+      {
+        "area": "accesibilidad",
+        "name": "Panel/640 equivalente a 200%",
+        "outcome": "PASS",
+        "horizontalOverflow": false
+      }
+    ]
+  },
+  "not_accepted_in_production": [
+    "roles",
+    "persistence",
+    "representative load",
+    "recoverability",
+    "accessibility"
+  ]
+}
