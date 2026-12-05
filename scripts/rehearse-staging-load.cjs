@@ -17,7 +17,7 @@ async function listen(server) {
 
 function query(sql) {
   return execFileSync("docker", ["exec", databaseContainer, "psql", "-U", "postgres", "-d", "postgres",
-    "-XAt", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" }).trim();
+    "-qXAt", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" }).trim();
 }
 
 function forward(port, tlsOptions) {
