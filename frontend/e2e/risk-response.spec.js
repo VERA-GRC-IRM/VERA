@@ -38,5 +38,5 @@ test("respuesta: registra una propuesta visible sin cambiar la evaluación", asy
   await expect(page.getByText("Propuesta pendiente de decisión formal.", { exact: false })).toBeVisible();
   expect(received[0].expectedRevision).toBe(0);
   expect(received[0].strategy).toBe("REDUCE");
-  await expect(page.getByText("Histórica · 4/9")).toBeVisible();
+  await expect(page.locator("#risk-RSK-TEST .risk-score")).toHaveText("Histórica · 4/9");
 });

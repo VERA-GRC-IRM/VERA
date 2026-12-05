@@ -39,7 +39,7 @@ test("risk creation chooses only a manageable entity or inherits the linked audi
   await form.getByLabel("Nombre del riesgo").fill("Riesgo independiente A");
   await form.getByLabel("Descripción").fill("Descripción sintética del riesgo en entidad A.");
   await form.getByLabel("Área", { exact: true }).fill("Operaciones");
-  await form.getByLabel("Responsable", { exact: true }).selectOption("3");
+  await form.getByRole("combobox", { name: /^(?:\*\s*)?Responsable$/ }).selectOption("3");
   await form.getByLabel("Justificación de la evaluación").fill("Evaluación inicial de ejemplo.");
   await form.getByRole("button", { name: "Crear riesgo" }).click();
   await expect(page.getByText("Riesgo registrado.")).toBeVisible();
@@ -52,7 +52,7 @@ test("risk creation chooses only a manageable entity or inherits the linked audi
   await linkedForm.getByLabel("Nombre del riesgo").fill("Riesgo de auditoría A");
   await linkedForm.getByLabel("Descripción").fill("Descripción sintética vinculada a auditoría A.");
   await linkedForm.getByLabel("Área", { exact: true }).fill("Operaciones");
-  await linkedForm.getByLabel("Responsable", { exact: true }).selectOption("3");
+  await linkedForm.getByRole("combobox", { name: /^(?:\*\s*)?Responsable$/ }).selectOption("3");
   await linkedForm.getByLabel("Justificación de la evaluación").fill("Evaluación inicial de ejemplo.");
   await linkedForm.getByRole("button", { name: "Crear riesgo" }).click();
   await expect(page.getByText("Riesgo registrado.")).toBeVisible();

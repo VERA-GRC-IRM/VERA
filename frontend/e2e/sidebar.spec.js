@@ -82,9 +82,14 @@ test("el menú prepara la siguiente vista antes de hacer clic", async ({ page })
   await stubDashboard(page, "DIRECTOR");
   await page.goto("/dashboard");
 
-  const planningScript = page.waitForResponse((response) => response.url().includes("/src/pages/Planificacion.jsx"));
+  const mobileMenu = page.getByRole("button", { name: "Abrir menú de navegación" });
+  if (await mobileMenu.isVisible()) await mobileMenu.click();
+  const planningScript = page.waitForResponse((response) => {
+    const { pathname } = new URL(response.url());
+    return response.ok() && /\/(?:src\/pages\/Planificacion\.jsx|assets\/Planificacion-[\w-]+\.js)$/u.test(pathname);
+  });
   await page.getByRole("navigation", { name: "Módulos principales" })
-    .getByRole("button", { name: "Planificación" }).hover();
+    .getByRole("button", { name: "Planificación" }).focus();
   await planningScript;
   await expect(page).toHaveURL(/\/dashboard$/);
 });

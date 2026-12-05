@@ -8,8 +8,8 @@
 .evidence-card h2 { color: var(--vera-text-strong); font-size: 17px; }
 .evidence-card :is(button, a):focus-visible { outline: 3px solid var(--vera-focus); outline-offset: 2px; }
 .evidence-index-coverage { display: block; margin-top: 8px; color: light-dark(#52636d, var(--vera-text-muted)); font-size: 11px; line-height: 1.45; }
-.modal-backdrop.evidence-ai-backdrop { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; padding: 12px; background: rgb(20 39 49 / 58%); overflow-y: auto; }
-.proposal-modal.evidence-ai-modal { box-sizing: border-box; width: min(720px, 100%); min-width: 0; max-height: 90dvh; padding: clamp(16px, 4vw, 28px); overflow: auto; background: var(--vera-surface); border-radius: 16px; box-shadow: var(--vera-shadow); }
+.modal-backdrop.evidence-ai-backdrop { padding: 12px; }
+.proposal-modal.evidence-ai-modal { min-width: 0; max-height: 90dvh; padding: clamp(16px, 4vw, 28px); }
 .evidence-ai-modal .eyebrow { display: inline-flex; align-items: center; gap: 6px; }
 .evidence-ai-modal form label { display: block; margin: 12px 0 7px; color: light-dark(#315463, var(--vera-accent)); font-size: 12px; font-weight: 700; }
 .evidence-ai-modal form textarea { box-sizing: border-box; width: 100%; padding: 11px; border: 1px solid light-dark(#cbd9dc, var(--vera-border)); border-radius: 8px; font: inherit; resize: vertical; }

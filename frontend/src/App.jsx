@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 
 import { routeLoaders } from "./routeLoaders";
+import "./components/ModalFrame.css";
 
 const Login = lazy(routeLoaders.login);
 const Dashboard = lazy(routeLoaders.dashboard);
