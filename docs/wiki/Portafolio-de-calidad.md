@@ -4,7 +4,8 @@ El portafolio reúne la estrategia de pruebas, la matriz de trazabilidad, los re
 
 | Para consultar | Enlace | Qué encontrarás |
 | --- | --- | --- |
-| Entrega del equipo | [Abrir el PDF del 4 de diciembre de 2026](https://vera-grc-irm.github.io/VERA/cuts/vera-software-quality-portfolio-2026-12-04.pdf) | Corte fijo del [commit `39894bb`](https://github.com/VERA-GRC-IRM/VERA/commit/39894bb585f0e5ba6ddb50a38403c6a548364833). Incluye los 78 casos, sus fuentes y el estado de aceptación documentado. |
+| Entrega del equipo | [Abrir el PDF del 4 de diciembre de 2026](https://vera-grc-irm.github.io/VERA/cuts/vera-software-quality-portfolio-2026-12-04.pdf) | Corte fijo del [commit `39894bb`](https://github.com/VERA-GRC-IRM/VERA/commit/39894bb585f0e5ba6ddb50a38403c6a548364833). El anexo conserva los 78 casos originales y agrega dos para RF-15 y RF-34. Distingue resultados de pruebas y aceptación en producción. |
+| Evidencia por caso | [Cotejo de resultados](https://github.com/VERA-GRC-IRM/VERA/blob/main/docs/testing/cuts/2026-12-04-resultados-verificados.md) | Nombres de las pruebas ejecutadas y medición complementaria de cobertura de sentencias sobre el mismo SHA. |
 | Estado actual | [Métricas y evidencia vigentes](https://vera-grc-irm.github.io/VERA/#metricas-vigentes) | Resultados de backend y frontend, cobertura, IA sintética, trazabilidad y tiempos de la corrida para el SHA actual de main. |
 | Datos y corridas | [JSON](https://vera-grc-irm.github.io/VERA/status.json) · [Bitácora](https://vera-grc-irm.github.io/VERA/status.md) · [GitHub Actions](https://github.com/VERA-GRC-IRM/VERA/actions/workflows/quality.yml) | Snapshots con fecha, estado y enlaces a Summary, logs y artefactos de la corrida. |
 | Aceptación operativa | [Seguimiento #113](https://github.com/VERA-GRC-IRM/VERA/issues/113) | Evidencia pendiente de roles, persistencia, IA con cuentas reales, carga, restauración y accesibilidad. |
