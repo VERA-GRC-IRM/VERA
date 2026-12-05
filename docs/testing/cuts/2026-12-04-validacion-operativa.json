@@ -26,8 +26,53 @@
   },
   "browser_matrix": {
     "run": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749",
-    "profiles": 6,
-    "scope": "mocked API responses"
+    "outcome": "FAIL",
+    "scope": "mocked API responses",
+    "timeout_minutes_per_profile": 15,
+    "profiles": [
+      {
+        "profile": "desktop-chromium",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930312",
+        "passed": 52,
+        "failed": 24,
+        "not_run": 57
+      },
+      {
+        "profile": "google-chrome",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930281",
+        "passed": 52,
+        "failed": 24,
+        "not_run": 57
+      },
+      {
+        "profile": "microsoft-edge",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930056",
+        "passed": 52,
+        "failed": 24,
+        "not_run": 57
+      },
+      {
+        "profile": "desktop-firefox",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930264",
+        "passed": 53,
+        "failed": 23,
+        "not_run": 57
+      },
+      {
+        "profile": "mobile-chromium",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930266",
+        "passed": 45,
+        "failed": 21,
+        "not_run": 67
+      },
+      {
+        "profile": "tablet-chromium",
+        "job": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930246",
+        "passed": 45,
+        "failed": 21,
+        "not_run": 67
+      }
+    ]
   },
   "local_supabase": {
     "started_at": "2026-12-05T04:40:57.927Z",

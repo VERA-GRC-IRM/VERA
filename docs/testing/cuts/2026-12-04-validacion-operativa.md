@@ -19,6 +19,19 @@ Usamos el [commit de VERA `e630e75`](https://github.com/VERA-GRC-IRM/VERA/commit
 - [Escenario k6 original](../../../performance/dashboard-load.js). **TC-31, TC-32 y TC-67**. Ensayo de 270.29 s con la aplicación compilada en local, datos sintéticos en memoria, una credencial de laboratorio y una única IP de origen. El límite de solicitudes permaneció activo. El umbral de p95 de 1 500 ms incluyó 429 y el de comprobaciones HTTP/JSON falló (50.75 % frente a >99 %). Cero respuestas 5xx. Los usuarios virtuales representan concurrencia en el guion.
 - [Matriz de seis perfiles de navegador en GitHub Actions](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749). La matriz usa respuestas simuladas de API. **TC-08, TC-33, TC-35, TC-37 y TC-70**. En la revisión local adicional, Edge ejecutó la compilación de VERA con API local real y datos en memoria. En el acceso, axe señaló `label-content-name-mismatch` en `.access-brand` a 1280 px, 640 px y 390 px con móvil emulado. En el panel señaló `color-contrast` en `.guided-tour-header > div > span`. Los 640 px ensayan un área útil equivalente al zoom de 200 % desde 1280 px.
 
+## Matriz de navegadores
+
+Los seis perfiles fallaron. Playwright registró 299 aprobadas, 137 fallidas y 362 sin ejecutar al alcanzar el límite global de 15 minutos de cada perfil. Los recuentos suman ejecuciones por perfil, con casos repetidos entre navegadores. Los logs incluyen tiempos de espera de selectores en auditorías, asistente e inicio de sesión. La prueba axe de inicio de sesión también registró el problema en `.access-brand`. Sigue abierto el [seguimiento de la suite de navegadores #300](https://github.com/VERA-GRC-IRM/VERA/issues/300).
+
+| Perfil y log | Pasaron | Fallaron | Sin ejecutar |
+| --- | ---: | ---: | ---: |
+| [Chromium escritorio](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930312) | 52 | 24 | 57 |
+| [Chrome](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930281) | 52 | 24 | 57 |
+| [Edge](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930056) | 52 | 24 | 57 |
+| [Firefox](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930264) | 53 | 23 | 57 |
+| [Chromium móvil](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930266) | 45 | 21 | 67 |
+| [Chromium tablet](https://github.com/VERA-GRC-IRM/VERA/actions/runs/47478917749/job/145544930246) | 45 | 21 | 67 |
+
 ## Decisión de entrega
 
 Se mantiene la recomendación de **demostración controlada**. Hoy la sesión disponible de Supabase no incluía el proyecto VERA de producción y no había un staging autorizado con credenciales de carga. El [seguimiento general de aceptación](https://github.com/VERA-GRC-IRM/VERA/issues/113) queda abierto. El PDF conserva la matriz de 80 casos y sus estados del corte original, y suma este anexo fechado con su propia evidencia.
