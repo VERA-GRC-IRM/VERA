@@ -25,6 +25,6 @@ test("HU-15: distingue vínculos, valoraciones preliminares y conserva el histor
   const card = page.locator(".control-card").filter({ hasText: "Revisión mensual" });
   await expect(card).toContainText("Débil · 2/5");
   await card.locator("summary").click();
-  await expect(card).toContainText("Versión 1 · calificación 4/5");
-  await expect(card).toContainText("Versión 2 · calificación 2/5");
+  await expect(card).toContainText("Versión 1 · Efectivo · calificación 4/5");
+  await expect(card).toContainText("Versión 2 · Inefectivo · calificación 2/5");
 });

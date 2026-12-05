@@ -325,7 +325,9 @@ test("Copiloto: OCR opcional de PDF escaneado mantiene la consulta explícita", 
   await expect(page.getByText("lectura parcial", { exact: false })).toBeVisible();
   expect(ocrCalls).toBe(1);
   const access = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(access.violations.map(({ id }) => id)).toEqual([]);
+  expect(access.violations.map(({ id, nodes }) => ({
+    id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary }))
+  }))).toEqual([]);
 });
 
 test("Copiloto: adjunta un documento privado y lo consulta con cita", async ({ page }) => {
@@ -765,7 +767,9 @@ test("Copiloto: reabre, renombra y elimina un historial privado persistente", as
   await page.reload();
   await expect(page.getByText("Riesgos altos en tu alcance: 2.")).toBeVisible();
   const access = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(access.violations.map(({ id }) => id)).toEqual([]);
+  expect(access.violations.map(({ id, nodes }) => ({
+    id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary }))
+  }))).toEqual([]);
   await openConversationOptions(page);
   await page.getByRole("button", { name: "Renombrar conversación" }).click();
   await page.getByLabel("Nuevo nombre").fill("Riesgos del período");
@@ -1280,10 +1284,10 @@ test("Copiloto: la valoración no envía pregunta ni respuesta", async ({ page }
   await page.goto("/asistente");
   await page.getByLabel("Tu pregunta").fill("¿Cuántos riesgos altos hay?");
   await page.getByRole("button", { name: "Enviar pregunta" }).click();
-  await page.getByRole("button", { name: "Me sirvió esta respuesta", exact: true }).click();
+  await page.getByRole("button", { name: "Sí, me sirvió esta respuesta", exact: true }).click();
   await expect(page.getByText(/Tu valoración se registró sin guardar el texto/)).toBeVisible();
   expect(sent).toEqual({ feedbackToken: "signed-test-token", rating: "helpful" });
-  await expect(page.getByRole("button", { name: "Me sirvió esta respuesta", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sí, me sirvió esta respuesta", exact: true })).toHaveCount(0);
 });
 
 test("Copiloto: busca evidencias visibles y muestra el fragmento y su cobertura", async ({ page }) => {
@@ -1368,7 +1372,7 @@ test("Copiloto: el conteo por área abre los mismos filtros exactos en riesgos",
   } }));
   await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [] } }));
   let riskRequests = 0;
-  await page.route("**/api/risks/**", (route) => {
+  await page.route("**/api/risks**", (route) => {
     const url = new URL(route.request().url());
     expect(url.searchParams.get("level")).toBe("Alto");
     expect(url.searchParams.get("area")).toBe("Gestión Financiera");
@@ -1398,7 +1402,7 @@ test("HU-34: consulta autorizada y navegación a registros relacionados", async 
       references: [{ type: "Riesgo", id: "RSK-01", title: "Riesgo de acceso", path: "/riesgos" }] } });
   });
   await page.goto("/asistente");
-  await expect(page.getByRole("heading", { name: "Asistente de auditoría" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Asistente de VERA" })).toBeVisible();
   await page.getByLabel("Tu pregunta").fill("¿Qué riesgos hay en mi alcance?");
   await page.getByRole("button", { name: "Enviar pregunta" }).click();
   await expect(page.getByText("Hay un riesgo alto en tu alcance.")).toBeVisible();
@@ -1477,7 +1481,7 @@ test("Copiloto: conserva la conversación al navegar y cerrar el panel", async (
   const mobileMenu = page.getByRole("button", { name: "Abrir menú de navegación" });
   if (await mobileMenu.isVisible()) await mobileMenu.click();
   await page.getByRole("button", { name: "Panel de Portafolio" }).click();
-  await page.getByRole("button", { name: "Abrir asistente de IA" }).click();
+  await page.getByRole("button", { name: "Preguntar a VERA" }).click();
   const dialog = page.getByRole("dialog", { name: "Copiloto VERA" });
   await expect(dialog.getByText("Respuesta 1")).toBeVisible();
   await dialog.getByLabel("Tu pregunta").fill("¿Y los controles relacionados?");
@@ -1488,7 +1492,7 @@ test("Copiloto: conserva la conversación al navegar y cerrar el panel", async (
     { role: "assistant", text: "Respuesta 1" }
   ]);
   await dialog.getByRole("button", { name: "Cerrar asistente" }).click();
-  await page.getByRole("button", { name: "Abrir asistente de IA" }).click();
+  await page.getByRole("button", { name: "Preguntar a VERA" }).click();
   await expect(page.getByRole("dialog", { name: "Copiloto VERA" }).getByText("Respuesta 2")).toBeVisible();
   await page.getByRole("dialog", { name: "Copiloto VERA" }).getByRole("button", { name: "Cerrar asistente" }).click();
   if (await mobileMenu.isVisible()) await mobileMenu.click();
@@ -1499,13 +1503,13 @@ test("Copiloto: conserva la conversación al navegar y cerrar el panel", async (
     history.pushState({}, "", "/dashboard");
     dispatchEvent(new PopStateEvent("popstate"));
   });
-  await page.getByRole("button", { name: "Abrir asistente de IA" }).click();
+  await page.getByRole("button", { name: "Preguntar a VERA" }).click();
   await expect(page.getByRole("dialog", { name: "Copiloto VERA" }).getByText("Respuesta 2")).toHaveCount(0);
 });
 
 test("Copiloto: abre un riesgo en panel contextual y lo envía como alcance", async ({ page }) => {
   await useSession(page, "AUDITOR", 5);
-  await page.route("**/api/risks/**", (route) => route.fulfill({ json: { risks: [{
+  await page.route("**/api/risks**", (route) => route.fulfill({ json: { risks: [{
     id: "RSK-22", title: "Riesgo de acceso", description: "Accesos pendientes de revisión.",
     level: "Alto", score: 6, area: "Operaciones", ownerName: "Auditor", evaluations: [], responsePlan: ""
   }] } }));
@@ -1529,7 +1533,7 @@ test("Copiloto: abre un riesgo en panel contextual y lo envía como alcance", as
 
 test("Copiloto: separa los hilos de dos riesgos", async ({ page }) => {
   await useSession(page, "AUDITOR", 5);
-  await page.route("**/api/risks/**", (route) => route.fulfill({ json: { risks: [
+  await page.route("**/api/risks**", (route) => route.fulfill({ json: { risks: [
     { id: "RSK-A", title: "Riesgo A", description: "Primer riesgo de prueba", level: "Alto", score: 6,
       area: "Operaciones", ownerName: "Auditor", evaluations: [], responsePlan: "" },
     { id: "RSK-B", title: "Riesgo B", description: "Segundo riesgo de prueba", level: "Medio", score: 4,

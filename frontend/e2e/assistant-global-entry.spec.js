@@ -15,11 +15,11 @@ test("El acceso global abre el asistente operativo desde el panel sin navegar", 
   await useSession(page, "GERENTE", 3);
   await prepare(page, "GERENTE");
   await page.goto("/dashboard");
-  const button = page.getByRole("button", { name: "Abrir asistente de IA" });
+  const button = page.getByRole("button", { name: "Preguntar a VERA" });
   await expect(button).toBeVisible();
   await expect(button).toHaveAttribute("aria-keyshortcuts", "Control+Alt+K Meta+Alt+K");
   await page.keyboard.press("Control+k");
-  await expect(page.getByRole("dialog", { name: "Buscar secciones y acciones" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Buscar en VERA" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+Alt+k");
   const drawer = page.getByRole("dialog", { name: "Copiloto VERA" });
@@ -35,7 +35,7 @@ test("El acceso global presenta la capacidad de Director como consulta", async (
   await useSession(page, "DIRECTOR", 2);
   await prepare(page, "DIRECTOR");
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Abrir asistente de IA" }).click();
+  await page.getByRole("button", { name: "Preguntar a VERA" }).click();
   const drawer = page.getByRole("dialog", { name: "Copiloto VERA" });
   await expect(drawer.getByText("Solo lectura")).toBeVisible();
   await expect(page).toHaveURL(/\/dashboard$/);

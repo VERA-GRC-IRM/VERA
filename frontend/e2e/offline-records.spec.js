@@ -1,3 +1,4 @@
+import { openOfflineSection } from "./offline-helpers.js";
 import { test, expect } from "@playwright/test";
 
 test("risk description draft stays local, requires explicit versioned send and compares conflicts", async ({ page, context }) => {
@@ -21,12 +22,13 @@ test("risk description draft stays local, requires explicit versioned send and c
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ risk: current }) });
   });
   await page.goto("/sin-conexion");
-  await page.getByLabel("Frase local", { exact: true }).fill("Frase para edición controlada 2026");
-  await page.getByLabel("Repetir frase local").fill("Frase para edición controlada 2026");
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase para edición controlada 2026");
+  await page.getByLabel("Repite la frase").fill("Frase para edición controlada 2026");
   await page.getByRole("button", { name: "Crear espacio" }).click();
   await page.getByRole("checkbox", { name: "Riesgos" }).check();
-  await page.getByRole("button", { name: "Actualizar secciones elegidas" }).click();
+  await page.getByRole("button", { name: "Guardar secciones en este dispositivo" }).click();
   await context.setOffline(true);
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await page.getByLabel("Registro guardado").selectOption("RSK-501");
   await page.getByLabel("Descripción revisada").fill(revised);
   await page.getByLabel("Motivo del cambio").fill("Se precisó el alcance en la visita de campo.");
@@ -39,6 +41,7 @@ test("risk description draft stays local, requires explicit versioned send and c
   expect(writes).toBe(1);
 
   await context.setOffline(true);
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await page.getByLabel("Registro guardado").selectOption("RSK-501");
   await page.getByLabel("Descripción revisada").fill("Otra descripción propuesta para el riesgo.");
   await page.getByLabel("Motivo del cambio").fill("Se documentó un alcance posterior en campo.");

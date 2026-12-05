@@ -1,3 +1,4 @@
+import { openOfflineSection } from "./offline-helpers.js";
 import { test, expect } from "@playwright/test";
 
 const phrase = "Una frase privada para VERA 2026";
@@ -15,11 +16,11 @@ test("local copy is encrypted, isolated by account, locked after reload, and rem
   await asUser(page, 101);
   await page.route("**/api/dashboard", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
   await page.goto("/sin-conexion");
-  await expect(page.getByRole("heading", { name: "Habilitar copia local" })).toBeVisible();
-  await page.getByLabel("Frase local", { exact: true }).fill(phrase);
-  await page.getByLabel("Repetir frase local").fill(phrase);
+  await expect(page.getByRole("heading", { name: "Prepara tu espacio local" })).toBeVisible();
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill(phrase);
+  await page.getByLabel("Repite la frase").fill(phrase);
   await page.getByRole("button", { name: "Crear espacio" }).click();
-  await expect(page.getByRole("heading", { name: "Espacio desbloqueado" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prepara tu copia local" })).toBeVisible();
 
   const record = await page.evaluate(async () => new Promise((resolve, reject) => {
     const request = indexedDB.open("vera-offline-v1", 1);
@@ -37,23 +38,24 @@ test("local copy is encrypted, isolated by account, locked after reload, and rem
   expect(JSON.stringify(record)).not.toContain(phrase);
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Desbloquear copia local" })).toBeVisible();
-  await page.getByLabel("Frase local", { exact: true }).fill("frase incorrecta");
+  await expect(page.getByRole("heading", { name: "Desbloquea tu espacio local" })).toBeVisible();
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("frase incorrecta");
   await page.getByRole("button", { name: "Desbloquear" }).click();
   await expect(page.getByRole("alert")).toContainText("no coincide");
-  await page.getByLabel("Frase local", { exact: true }).fill(phrase);
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill(phrase);
   await page.getByRole("button", { name: "Desbloquear" }).click();
-  await expect(page.getByRole("heading", { name: "Espacio desbloqueado" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prepara tu copia local" })).toBeVisible();
 
   await page.evaluate(() => localStorage.setItem("user", JSON.stringify({ id: 102, name: "Otra cuenta", role: "AUDITOR" })));
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Habilitar copia local" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prepara tu espacio local" })).toBeVisible();
   await page.evaluate(() => localStorage.setItem("user", JSON.stringify({ id: 101, name: "Cuenta 101", role: "AUDITOR" })));
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Desbloquear copia local" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Desbloquea tu espacio local" })).toBeVisible();
+  await openOfflineSection(page, "Eliminar espacio local");
   await page.getByRole("button", { name: "Borrar copia de este dispositivo" }).click();
   await page.getByRole("button", { name: "Confirmar borrado de esta copia" }).click();
-  await expect(page.getByRole("heading", { name: "Habilitar copia local" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prepara tu espacio local" })).toBeVisible();
   await context.setOffline(true);
   await expect(page.getByRole("button", { name: "Crear espacio" })).toBeVisible();
 });

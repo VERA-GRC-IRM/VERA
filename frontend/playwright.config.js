@@ -19,11 +19,12 @@ if (process.env.PLAYWRIGHT_BRANDED_BROWSERS === "1") {
 
 export default defineConfig({
   testDir: "./e2e",
-  testIgnore: "offline-shell.spec.js", // production build and service worker use playwright.offline.config.js
+  // These scenarios require a production build or two independently built releases.
+  testIgnore: /offline-(shell|update|two-releases)\.spec\.js/,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 1 : 2,
+  workers: 2,
   globalTimeout: process.env.CI ? 15 * 60 * 1000 : 10 * 60 * 1000,
   reporter: process.env.CI
     ? [["github"], ["html", { outputFolder: "playwright-report", open: "never" }], ["json", { outputFile: "playwright-report/results.json" }]]

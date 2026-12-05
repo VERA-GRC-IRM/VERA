@@ -31,11 +31,15 @@ test("period controls refresh dashboard scope without changing personal commitme
 
 test("director sees portfolio indicators and analysis without decision shortcuts", async ({ page }) => {
   await useSession(page, "DIRECTOR", 2);
+  const summary = dashboardSummary("DIRECTOR");
+  summary.riskAssessment.inherent.assessedCount = 1;
+  summary.riskAssessment.inherent.matrix[2][3].count = 1;
   await stubDashboard(page, "DIRECTOR");
+  await page.route("**/api/dashboard", (route) => route.fulfill({ json: summary }));
   await page.goto("/dashboard");
 
   await expect(page.getByRole("heading", { name: "Panel de Portafolio" })).toBeVisible();
-  for (const label of ["PROPUESTAS ABIERTAS", "AUDITORÍAS EN CURSO", "RIESGO ALTO", "HALLAZGOS ABIERTOS"]) {
+  for (const label of ["PROPUESTAS ABIERTAS", "AUDITORÍAS EN CURSO", "RIESGOS INHERENTES ALTOS O CRÍTICOS", "HALLAZGOS ABIERTOS"]) {
     await expect(page.getByText(label, { exact: true })).toBeVisible();
   }
   await expect(page.locator(".kpi-card")).toHaveCount(4);
@@ -43,9 +47,20 @@ test("director sees portfolio indicators and analysis without decision shortcuts
   await expect(page.getByRole("tablist", { name: "Secciones del panel" }).getByRole("tab")).toHaveCount(4);
   await page.getByRole("tab", { name: "Estado y riesgo" }).click();
   await expect(page.getByRole("heading", { name: "Registros por estado" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Matriz de riesgo (P × I)" })).toBeVisible();
-  await expect(page.locator(".dashboard-risk-cell")).toHaveCount(9);
+  await expect(page.getByRole("heading", { name: "Riesgo inherente y residual" })).toBeVisible();
+  await expect(page.locator(".dashboard-risk-cell")).toHaveCount(25);
   await expect(page.getByRole("navigation", { name: "Acciones rápidas" })).toHaveCount(0);
+});
+
+test("the guided tour remains readable when it opens over the dashboard", async ({ page }) => {
+  await useSession(page, "DIRECTOR", 2);
+  await stubDashboard(page, "DIRECTOR");
+  await page.route("**/api/tutorial/progress", (route) => route.fulfill({ json: { viewed: false } }));
+  await page.goto("/dashboard");
+  const tour = page.getByRole("dialog", { name: "Bienvenido a VERA" });
+  await expect(tour).toBeVisible();
+  const result = await new AxeBuilder({ page }).include(".guided-tour-card").withRules(["color-contrast"]).analyze();
+  expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
 });
 
 test("manager sees proposals that need a decision", async ({ page }) => {

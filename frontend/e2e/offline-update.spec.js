@@ -1,3 +1,4 @@
+import { openOfflineSection } from "./offline-helpers.js";
 import { test, expect } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -54,9 +55,10 @@ test("updating the installed service worker preserves a saved encrypted draft", 
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-    await page.getByLabel("Frase local", { exact: true }).fill("Frase sintética para actualizar VERA 2026");
-    await page.getByLabel("Repetir frase local").fill("Frase sintética para actualizar VERA 2026");
+    await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase sintética para actualizar VERA 2026");
+    await page.getByLabel("Repite la frase").fill("Frase sintética para actualizar VERA 2026");
     await page.getByRole("button", { name: "Crear espacio" }).click();
+    await openOfflineSection(page, "Borradores y trabajo pendiente");
     await page.getByLabel("Título").fill("Borrador anterior a la actualización");
     await page.getByLabel("Nota", { exact: true }).fill("Guardar el texto antes de instalar otra versión.");
     await page.getByRole("button", { name: "Guardar borrador local" }).click();
@@ -69,9 +71,9 @@ test("updating the installed service worker preserves a saved encrypted draft", 
       page.waitForEvent("load"),
       page.getByRole("button", { name: "Actualizar ahora" }).click()
     ]);
-    await expect(page.getByRole("heading", { name: "Desbloquear copia local" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Desbloquea tu espacio local" })).toBeVisible();
     await context.setOffline(true);
-    await page.getByLabel("Frase local", { exact: true }).fill("Frase sintética para actualizar VERA 2026");
+    await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase sintética para actualizar VERA 2026");
     await page.getByRole("button", { name: "Desbloquear" }).click();
     await expect(page.getByText("Borrador anterior a la actualización")).toBeVisible();
   } finally {

@@ -7,7 +7,7 @@ test("el enlace global permanece visible sin tapar la búsqueda en escritorio y 
   for (const width of [1280, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto("/dashboard");
-    const search = page.getByRole("button", { name: "Buscar secciones, acciones y registros" });
+    const search = page.getByRole("button", { name: "Buscar en VERA" });
     const share = page.getByRole("button", { name: "Copiar esta vista" });
     await expect(search).toBeVisible();
     await expect(share).toBeVisible();

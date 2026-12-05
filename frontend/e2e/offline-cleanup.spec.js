@@ -1,3 +1,4 @@
+import { openOfflineSection } from "./offline-helpers.js";
 import { test, expect } from "@playwright/test";
 
 test("cleanup removes expired sections and confirmed work but preserves pending notes", async ({ page }) => {
@@ -22,19 +23,22 @@ test("cleanup removes expired sections and confirmed work but preserves pending 
     body: JSON.stringify({ action: { id: "plan-705", storageVersion: 2 } }) }));
   await page.goto("/sin-conexion");
   const phrase = "Frase de limpieza local controlada 2026";
-  await page.getByLabel("Frase local", { exact: true }).fill(phrase);
-  await page.getByLabel("Repetir frase local").fill(phrase);
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill(phrase);
+  await page.getByLabel("Repite la frase").fill(phrase);
   await page.getByRole("button", { name: "Crear espacio" }).click();
   await page.getByRole("checkbox", { name: "Planes de acción" }).check();
   await page.getByRole("checkbox", { name: "Evidencias (metadatos)" }).check();
-  await page.getByRole("button", { name: "Actualizar secciones elegidas" }).click();
-  await expect(page.getByRole("region", { name: "Estado de este dispositivo" })).toContainText("2Secciones vigentes");
+  await page.getByRole("button", { name: "Guardar secciones en este dispositivo" }).click();
+  await expect(page.getByRole("region", { name: "Estado de la copia" })).toContainText("2Secciones vigentes");
+  await openOfflineSection(page, "Archivos para consultar sin internet");
   await page.getByRole("button", { name: "Guardar archivo autorizado" }).click();
   await expect(page.getByText("1 de 2 archivos guardados")).toBeVisible();
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await page.getByLabel("Título").fill("Nota aún necesaria");
   await page.getByLabel("Nota", { exact: true }).fill("Conservar este trabajo local mientras se limpia el resto.");
   await page.getByRole("button", { name: "Guardar borrador local" }).click();
   await expect(page.locator(".offline-draft-list li")).toHaveCount(1);
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await page.getByLabel("Tipo de borrador").selectOption("ACTION_PROGRESS");
   await page.getByLabel("Plan de acción guardado").selectOption("plan-705");
   await page.getByLabel("Avance (%)").fill("30");
@@ -46,15 +50,16 @@ test("cleanup removes expired sections and confirmed work but preserves pending 
 
   await page.clock.fastForward(25 * 60 * 60 * 1000);
   await page.reload();
-  await page.getByLabel("Frase local", { exact: true }).fill(phrase);
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill(phrase);
   await page.getByRole("button", { name: "Desbloquear" }).click();
-  const status = page.getByRole("region", { name: "Estado de este dispositivo" });
-  await expect(status).toContainText("2Copias caducadas");
+  const status = page.getByRole("region", { name: "Estado de la copia" });
+  await expect(status).toContainText("2Copias vencidas");
+  await openOfflineSection(page, "Respaldo y almacenamiento");
   await page.getByRole("button", { name: "Limpiar datos finalizados" }).click();
   await expect(status).toContainText("Confirmar limpieza local");
   await expect(page.getByText("Nota aún necesaria")).toBeVisible();
   await page.getByRole("button", { name: "Confirmar limpieza local" }).click();
-  await expect(status).toContainText("0Copias caducadas");
+  await expect(status).toContainText("0Copias vencidas");
   await expect(page.getByText("Nota aún necesaria")).toBeVisible();
   await expect(page.getByText("Enviado al servidor")).toHaveCount(0);
   await expect(page.getByText("Limpieza local terminada:")).toContainText("2 secciones caducadas, 1 borradores enviados y 1 archivos");

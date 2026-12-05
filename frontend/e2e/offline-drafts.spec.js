@@ -1,3 +1,4 @@
+import { openOfflineSection } from "./offline-helpers.js";
 import { test, expect } from "@playwright/test";
 
 test("a draft remains encrypted and available after reopening without claiming server persistence", async ({ page, context, browserName }) => {
@@ -10,10 +11,11 @@ test("a draft remains encrypted and available after reopening without claiming s
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  await page.getByLabel("Frase local", { exact: true }).fill("Frase exclusiva para borradores 2026");
-  await page.getByLabel("Repetir frase local").fill("Frase exclusiva para borradores 2026");
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase exclusiva para borradores 2026");
+  await page.getByLabel("Repite la frase").fill("Frase exclusiva para borradores 2026");
   await page.getByRole("button", { name: "Crear espacio" }).click();
   await context.setOffline(true);
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await page.getByLabel("Título").fill("Nota de riesgo operativo");
   await page.getByLabel("Nota", { exact: true }).fill("Revisar el control antes de registrar el hallazgo.");
   await page.getByRole("button", { name: "Guardar borrador local" }).click();
@@ -41,8 +43,8 @@ test("a draft remains encrypted and available after reopening without claiming s
       .then((response) => response.status).catch(() => 0));
     expect(apiStatus).toBe(0);
   }
-  await expect(page.getByRole("heading", { name: "Desbloquear copia local" })).toBeVisible();
-  await page.getByLabel("Frase local", { exact: true }).fill("Frase exclusiva para borradores 2026");
+  await expect(page.getByRole("heading", { name: "Desbloquea tu espacio local" })).toBeVisible();
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase exclusiva para borradores 2026");
   await page.getByRole("button", { name: "Desbloquear" }).click();
   await expect(page.getByText("Revisar el control antes de registrar el hallazgo.")).toBeVisible();
   await page.getByRole("button", { name: "Borrar borrador" }).click();
@@ -59,13 +61,14 @@ test("a finding action draft records a proposal while offline", async ({ page, c
   await page.route("**/api/actions", (route) => route.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify({ actions: [{ id: "plan-1", title: "Corregir control", sourceType: "FINDING", storageVersion: 3 }] }) }));
   await page.goto("/sin-conexion");
-  await page.getByLabel("Frase local", { exact: true }).fill("Frase para planes de acción 2026");
-  await page.getByLabel("Repetir frase local").fill("Frase para planes de acción 2026");
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase para planes de acción 2026");
+  await page.getByLabel("Repite la frase").fill("Frase para planes de acción 2026");
   await page.getByRole("button", { name: "Crear espacio" }).click();
   await page.getByRole("checkbox", { name: "Planes de acción" }).check();
-  await page.getByRole("button", { name: "Actualizar secciones elegidas" }).click();
+  await page.getByRole("button", { name: "Guardar secciones en este dispositivo" }).click();
   await expect(page.getByText("Planes de acción: guardado (1 registros)")).toBeVisible();
   await context.setOffline(true);
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await page.getByLabel("Tipo de borrador").selectOption("ACTION_PROGRESS");
   await page.getByLabel("Plan de acción guardado").selectOption("plan-1");
   await page.getByLabel("Avance (%)").fill("75");

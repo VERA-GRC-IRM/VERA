@@ -14,8 +14,8 @@ test("Una pregunta natural en la barra global abre IA con el texto listo, sin en
   await page.route("**/api/assistant/ask", (route) => { sent += 1; return route.abort(); });
   await page.goto("/dashboard");
   await page.keyboard.press("Control+k");
-  const search = page.getByRole("dialog", { name: "Buscar secciones y acciones" });
-  await search.getByRole("searchbox", { name: "Buscar secciones y acciones" })
+  const search = page.getByRole("dialog", { name: "Buscar en VERA" });
+  await search.getByRole("searchbox", { name: "Buscar secciones, acciones y registros" })
     .fill("¿Qué riesgos requieren atención?");
   await expect(search.getByRole("button", { name: /Preguntar a VERA: ¿Qué riesgos/ })).toBeVisible();
   await page.keyboard.press("Enter");

@@ -1,3 +1,4 @@
+import { openOfflineSection } from "./offline-helpers.js";
 import { test, expect } from "@playwright/test";
 import { Buffer } from "node:buffer";
 
@@ -11,13 +12,14 @@ test("evidence stays local while offline and uploads only after explicit confirm
   await page.route("**/api/risks/", (route) => route.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify({ risks: [{ id: "risk-1", title: "Riesgo operativo" }] }) }));
   await page.goto("/sin-conexion");
-  await page.getByLabel("Frase local", { exact: true }).fill("Frase para evidencias sin red 2026");
-  await page.getByLabel("Repetir frase local").fill("Frase para evidencias sin red 2026");
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase para evidencias sin red 2026");
+  await page.getByLabel("Repite la frase").fill("Frase para evidencias sin red 2026");
   await page.getByRole("button", { name: "Crear espacio" }).click();
   await page.getByRole("checkbox", { name: "Riesgos" }).check();
-  await page.getByRole("button", { name: "Actualizar secciones elegidas" }).click();
+  await page.getByRole("button", { name: "Guardar secciones en este dispositivo" }).click();
   await expect(page.getByText("Riesgos: guardado (1 registros)")).toBeVisible();
   await context.setOffline(true);
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await page.getByLabel("Nombre de evidencia").fill("Informe de verificación");
   await page.getByLabel("Descripción de evidencia").fill("Archivo de prueba para riesgo operativo.");
   await page.getByLabel("Expediente guardado").selectOption("0");
@@ -69,12 +71,13 @@ test("authorized evidence can be encrypted locally, opened offline and removed o
     : route.fulfill({ status: 200, contentType: "application/pdf",
       headers: { "X-VERA-Evidence-Path": file.path }, body: content }));
   await page.goto("/sin-conexion");
-  await page.getByLabel("Frase local", { exact: true }).fill("Frase para lectura privada 2026");
-  await page.getByLabel("Repetir frase local").fill("Frase para lectura privada 2026");
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase para lectura privada 2026");
+  await page.getByLabel("Repite la frase").fill("Frase para lectura privada 2026");
   await page.getByRole("button", { name: "Crear espacio" }).click();
   await page.getByRole("checkbox", { name: "Evidencias (metadatos)" }).check();
-  await page.getByRole("button", { name: "Actualizar secciones elegidas" }).click();
+  await page.getByRole("button", { name: "Guardar secciones en este dispositivo" }).click();
   await expect(page.getByText("Evidencias (metadatos): guardado (1 registros)")).toBeVisible();
+  await openOfflineSection(page, "Archivos para consultar sin internet");
   await page.getByRole("button", { name: "Guardar archivo autorizado" }).click();
   await expect(page.getByText("1 de 2 archivos guardados")).toBeVisible();
   const record = await page.evaluate(async () => new Promise((resolve, reject) => {
@@ -91,6 +94,7 @@ test("authorized evidence can be encrypted locally, opened offline and removed o
 
   await context.setOffline(true);
   const downloadPromise = page.waitForEvent("download");
+  await openOfflineSection(page, "Archivos para consultar sin internet");
   await page.getByRole("button", { name: "Descargar copia local" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("evidencia-EVD-501.pdf");
@@ -98,7 +102,9 @@ test("authorized evidence can be encrypted locally, opened offline and removed o
   await context.setOffline(false);
 
   denied = true;
+  await openOfflineSection(page, "Archivos para consultar sin internet");
   await page.getByRole("button", { name: "Quitar archivo" }).click();
+  await openOfflineSection(page, "Archivos para consultar sin internet");
   await page.getByRole("button", { name: "Guardar archivo autorizado" }).click();
   await expect(page.getByRole("alert")).toContainText("Ya no tienes acceso");
   await expect(page.getByText("Soporte autorizado")).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { openOfflineSection } from "./offline-helpers.js";
 import { test, expect } from "@playwright/test";
 
 const control = (version = 1) => ({ id: "control-1", title: "Control de muestra",
@@ -18,17 +19,19 @@ const prepare = async (page, { ownerId = 701, role = "AUDITOR", version = 1 } = 
   await page.route("**/api/findings/", (route) => route.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify({ findings: [] }) }));
   await page.goto("/sin-conexion", { waitUntil: "domcontentloaded" });
-  await page.getByLabel("Frase local", { exact: true }).fill("Frase exclusiva para hallazgos 2026");
-  await page.getByLabel("Repetir frase local").fill("Frase exclusiva para hallazgos 2026");
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase exclusiva para hallazgos 2026");
+  await page.getByLabel("Repite la frase").fill("Frase exclusiva para hallazgos 2026");
   await page.getByRole("button", { name: "Crear espacio" }).click();
   await page.getByRole("checkbox", { name: "Controles" }).check();
   await page.getByRole("checkbox", { name: "Riesgos" }).check();
-  await page.getByRole("button", { name: "Actualizar secciones elegidas" }).click();
+  await page.getByRole("button", { name: "Guardar secciones en este dispositivo" }).click();
   await expect(page.getByText("Controles: guardado (1 registros)")).toBeVisible();
 };
 
 const stage = async (page) => {
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await page.getByLabel("Control y riesgo guardados").selectOption("0");
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await page.getByLabel("Nombre del hallazgo").fill("Control insuficiente");
   await page.getByLabel("Descripción del hallazgo").fill("La evaluación del control requiere revisión documentada.");
   await page.getByLabel("Causa raíz").fill("El control carece de una revisión independiente documentada.");
@@ -195,7 +198,7 @@ test("a legacy encrypted finding remains readable but cannot be submitted with m
     } finally { db.close(); }
   });
   await page.reload();
-  await page.getByLabel("Frase local", { exact: true }).fill("Frase exclusiva para hallazgos 2026");
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase exclusiva para hallazgos 2026");
   await page.getByRole("button", { name: "Desbloquear" }).click();
   await expect(page.getByText("Control insuficiente", { exact: true })).toBeVisible();
   await expect(page.getByText("Este borrador anterior no tiene causa raíz y severidad.", { exact: false })).toBeVisible();

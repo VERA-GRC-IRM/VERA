@@ -1,3 +1,4 @@
+import { openOfflineSection } from "./offline-helpers.js";
 import { test, expect } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -64,9 +65,10 @@ test("a real application release replaces the installed PWA without losing an en
     await page.reload();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
     await expect(page.locator('script[type="module"]')).toHaveAttribute("src", oldScript);
-    await page.getByLabel("Frase local", { exact: true }).fill("Frase sintética para dos releases VERA 2026");
-    await page.getByLabel("Repetir frase local").fill("Frase sintética para dos releases VERA 2026");
+    await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase sintética para dos releases VERA 2026");
+    await page.getByLabel("Repite la frase").fill("Frase sintética para dos releases VERA 2026");
     await page.getByRole("button", { name: "Crear espacio" }).click();
+    await openOfflineSection(page, "Borradores y trabajo pendiente");
     await page.getByLabel("Título").fill("Nota creada en la versión anterior");
     await page.getByLabel("Nota", { exact: true }).fill("Debe seguir disponible tras instalar la versión nueva.");
     await page.getByRole("button", { name: "Guardar borrador local" }).click();
@@ -77,9 +79,9 @@ test("a real application release replaces the installed PWA without losing an en
     await expect(page.getByRole("status").filter({ hasText: "Hay una nueva versión de VERA" })).toBeVisible();
     await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Actualizar ahora" }).click()]);
     await expect(page.locator('script[type="module"]')).toHaveAttribute("src", newScript);
-    await expect(page.getByRole("heading", { name: "Desbloquear copia local" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Desbloquea tu espacio local" })).toBeVisible();
     await context.setOffline(true);
-    await page.getByLabel("Frase local", { exact: true }).fill("Frase sintética para dos releases VERA 2026");
+    await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase sintética para dos releases VERA 2026");
     await page.getByRole("button", { name: "Desbloquear" }).click();
     await expect(page.getByText("Nota creada en la versión anterior")).toBeVisible();
   } finally {
