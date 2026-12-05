@@ -445,6 +445,7 @@ function OfflineWorkspace() {
           : <div className="offline-vault-card">
             {exists === null && !error ? <p role="status">Revisando este dispositivo…</p> : null}
             {error && <p className="planning-message error" role="alert">{error}</p>}
+            {backupMessage && <p role="status">{backupMessage}</p>}
             {open ? <>
               <h2>Prepara tu copia local</h2>
               <p>Elige las secciones que necesitarás y guárdalas antes de quedarte sin internet. Las copias duran 24 horas.</p>
@@ -478,7 +479,6 @@ function OfflineWorkspace() {
                   {storageMessage && <p role="status">{storageMessage}</p>}
                   <p>El uso es estimado. Si borras los datos del navegador, perderás la copia local.</p>
                   <button type="button" className="secondary-action" disabled={busy} onClick={downloadBackup}>Descargar copia cifrada</button>
-                  {backupMessage && <p role="status">{backupMessage}</p>}
                   <p>La copia queda en tu dispositivo. Guarda el archivo y la frase por separado.</p>
                   {(savedSections.length - readySections.length > 0 || completedDrafts > 0) && <div className="offline-cleanup">
                     <p>Hay {savedSections.length - readySections.length} secciones caducadas y {completedDrafts} borradores ya enviados que puedes retirar de este dispositivo. Los trabajos pendientes y con conflicto se conservarán.</p>

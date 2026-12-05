@@ -27,7 +27,7 @@ const stubGovernanceContext = async (page, { includeRecords = true, riskCount = 
     linkedAuditId: audit.id
   }));
   await page.route("**/api/planning/active", (route) => route.fulfill({ json: { audits: [audit] } }));
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [audit] } }));
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [audit] } }));
   await page.route("**/api/risks**", (route) => route.fulfill({
     json: route.request().url().endsWith("/owners")
       ? { owners: [{ id: 3, name: "Gerente" }] }
@@ -88,10 +88,11 @@ test("HU-09: matrix selection reveals linked risks, controls and audit navigatio
     status: "ACTIVE", startedAt: "2026-10-01T00:00:00.000Z"
   };
   await page.route("**/api/planning/active", (route) => route.fulfill({ json: { audits: [audit] } }));
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [audit] } }));
-  await page.route("**/api/risks/**", (route) => route.fulfill({ json: { risks: [{
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [audit] } }));
+  await page.route("**/api/risks**", (route) => route.fulfill({ json: { risks: [{
     id: "RSK-451", title: "Riesgo operativo", description: "Exposición registrada",
-    linkedAuditId: audit.id, level: "Alto", score: 6
+    linkedAuditId: audit.id, level: "Alto", score: 12, likelihood: 3, impact: 4,
+    methodId: "vera-5x5-baseline-v1", matrixVersion: "vera-risk-matrix-1.0.0", assessmentStage: "INHERENT"
   }] } }));
   await page.route("**/api/controls/**", (route) => route.fulfill({ json: { controls: [{
     id: "CTL-451", title: "Revisión mensual", riskIds: ["RSK-451"], effectiveness: 4
@@ -114,21 +115,21 @@ test("HU-09: matrix selection reveals linked risks, controls and audit navigatio
   } }));
 
   await page.goto("/auditorias-activas");
-  await page.getByRole("button", { name: "Ver auditorías con probabilidad Alta e impacto Media: 1" }).click();
+  await page.getByRole("button", { name: "Ver 1 riesgos inherentes con probabilidad Probable e impacto Alto; nivel Alto" }).click();
 
   const detail = page.getByRole("region", { name: "Detalle de la celda seleccionada" });
   await expect(detail.getByText("Riesgo operativo")).toBeVisible();
-  await expect(detail.getByText(/Revisión mensual.*4\/5/)).toBeVisible();
+  await expect(detail.getByText(/Inherente: Alto/)).toBeVisible();
   await detail.getByRole("button", { name: "Abrir expediente" }).click();
   await expect(page).toHaveURL(/\/auditorias-activas\/AUD-451$/);
 
   const workspace = page.getByRole("dialog", { name: "Auditoría operativa" });
   await expect(workspace).toBeVisible();
-  await workspace.getByRole("button", { name: /Riesgos/ }).click();
+  await workspace.getByRole("navigation", { name: "Secciones del expediente" }).getByRole("button", { name: /Riesgos/ }).click();
   await expect(workspace.getByText("RSK-451 · Riesgo operativo")).toBeVisible();
-  await workspace.getByRole("button", { name: /Controles/ }).click();
+  await workspace.getByRole("navigation", { name: "Secciones del expediente" }).getByRole("button", { name: /Controles/ }).click();
   await expect(workspace.getByText("CTL-451 · Revisión mensual")).toBeVisible();
-  await workspace.getByRole("button", { name: /Hallazgos/ }).click();
+  await workspace.getByRole("navigation", { name: "Secciones del expediente" }).getByRole("button", { name: /Hallazgos/ }).click();
   await expect(workspace.getByText("FDG-451 · Excepción de conciliación")).toBeVisible();
   await workspace.getByRole("button", { name: "Volver a auditorías" }).click();
   await expect(page).toHaveURL(/\/auditorias-activas$/);
@@ -140,7 +141,7 @@ test("RF-24: Gerencia edita controles y hallazgos desde sus pestañas del expedi
   await stubGovernanceContext(page);
   await page.goto("/auditorias-activas/AUD-451");
   const workspace = page.getByRole("dialog", { name: "Auditoría operativa" });
-  await workspace.getByRole("button", { name: /Controles/ }).click();
+  await workspace.getByRole("navigation", { name: "Secciones del expediente" }).getByRole("button", { name: /Controles/ }).click();
   await workspace.getByRole("button", { name: "Editar" }).click();
   await expect(workspace.getByRole("option", { name: "Gerente" })).toBeAttached();
   await workspace.getByLabel("Nombre del control").fill("Revisión reforzada");
@@ -148,7 +149,7 @@ test("RF-24: Gerencia edita controles y hallazgos desde sus pestañas del expedi
   await expect(page.getByText("Control CTL-451 actualizado.")).toBeVisible();
   await expect(workspace.getByText("CTL-451 · Revisión reforzada")).toBeVisible();
 
-  await workspace.getByRole("button", { name: /Hallazgos/ }).click();
+  await workspace.getByRole("navigation", { name: "Secciones del expediente" }).getByRole("button", { name: /Hallazgos/ }).click();
   await workspace.getByRole("button", { name: "Editar" }).click();
   await workspace.getByLabel("Título", { exact: true }).fill("Excepción prioritaria");
   await workspace.getByLabel("Severidad").selectOption("HIGH");
@@ -163,7 +164,7 @@ test("Gerencia puede registrar controles y hallazgos desde el expediente con rie
   await page.goto("/auditorias-activas/AUD-451");
   const workspace = page.getByRole("dialog", { name: "Auditoría operativa" });
 
-  await workspace.getByRole("button", { name: /Controles/ }).click();
+  await workspace.getByRole("navigation", { name: "Secciones del expediente" }).getByRole("button", { name: /Controles/ }).click();
   await expect(workspace.getByText("No hay controles vinculados a los riesgos de esta auditoría.")).toBeVisible();
   await workspace.getByRole("button", { name: "Agregar control" }).click();
   await workspace.getByLabel("Nombre del control").fill("Revisión de conciliación");
@@ -176,7 +177,7 @@ test("Gerencia puede registrar controles y hallazgos desde el expediente con rie
   await expect(page.getByText("Control CTL-452 registrado en el expediente.")).toBeVisible();
   await expect(workspace.getByText("CTL-452 · Revisión de conciliación")).toBeVisible();
 
-  await workspace.getByRole("button", { name: /Hallazgos/ }).click();
+  await workspace.getByRole("navigation", { name: "Secciones del expediente" }).getByRole("button", { name: /Hallazgos/ }).click();
   await workspace.getByRole("button", { name: "Agregar hallazgo" }).click();
   await workspace.getByLabel("Título", { exact: true }).fill("Excepción de conciliación");
   await workspace.getByLabel("Descripción").fill("La revisión encontró diferencias que no fueron aprobadas.");
@@ -194,8 +195,8 @@ test("RF-24: los usuarios sin permiso no reciben acciones de edición", async ({
   await stubGovernanceContext(page);
   await page.goto("/auditorias-activas/AUD-451");
   const workspace = page.getByRole("dialog", { name: "Auditoría operativa" });
-  await workspace.getByRole("button", { name: /Controles/ }).click();
+  await workspace.getByRole("navigation", { name: "Secciones del expediente" }).getByRole("button", { name: /Controles/ }).click();
   await expect(workspace.getByRole("button", { name: "Editar" })).toHaveCount(0);
-  await workspace.getByRole("button", { name: /Hallazgos/ }).click();
+  await workspace.getByRole("navigation", { name: "Secciones del expediente" }).getByRole("button", { name: /Hallazgos/ }).click();
   await expect(workspace.getByRole("button", { name: "Editar" })).toHaveCount(0);
 });

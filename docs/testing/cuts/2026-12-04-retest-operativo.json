@@ -1,0 +1,158 @@
+{
+  "date_in_monterrey": "2026-12-04",
+  "focused": {
+    "outcome": "PASS",
+    "passed": 30,
+    "total": 30,
+    "profiles": [
+      "chromium",
+      "firefox",
+      "mobile-chrome",
+      "tablet-chromium",
+      "Google Chrome",
+      "Microsoft Edge"
+    ],
+    "scope": "Five targeted scenarios across six browser and viewport profiles"
+  },
+  "browser_matrix": {
+    "outcome": "PASS",
+    "run": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47483738655",
+    "evaluated_sha": "c6a2f17e4249a247b1a5252cae3d50dcd38b4476",
+    "passed": 804,
+    "failed": 0,
+    "not_run": 0,
+    "flaky": 0,
+    "remaining": "Queda la aceptación manual con lectores de pantalla y equipos físicos.",
+    "profiles": [
+      {
+        "profile": "chromium",
+        "passed": 134,
+        "failed": 0,
+        "not_run": 0,
+        "flaky": 0,
+        "failures": []
+      },
+      {
+        "profile": "firefox",
+        "passed": 134,
+        "failed": 0,
+        "not_run": 0,
+        "flaky": 0,
+        "failures": []
+      },
+      {
+        "profile": "Google Chrome",
+        "passed": 134,
+        "failed": 0,
+        "not_run": 0,
+        "flaky": 0,
+        "failures": []
+      },
+      {
+        "profile": "Microsoft Edge",
+        "passed": 134,
+        "failed": 0,
+        "not_run": 0,
+        "flaky": 0,
+        "failures": []
+      },
+      {
+        "profile": "mobile-chrome",
+        "passed": 134,
+        "failed": 0,
+        "not_run": 0,
+        "flaky": 0,
+        "failures": []
+      },
+      {
+        "profile": "tablet-chromium",
+        "passed": 134,
+        "failed": 0,
+        "not_run": 0,
+        "flaky": 0,
+        "failures": []
+      }
+    ]
+  },
+  "staging": {
+    "outcome": "PASS",
+    "generatedAtUtc": "2026-12-05T05:05:53.653Z",
+    "startedAtUtc": "2026-12-05T05:05:27.156Z",
+    "durationSeconds": 26.5,
+    "commit": "be0c6d588b97704e8576e1534b1226edc4d861e6",
+    "runId": "47481857404",
+    "target": "https://127.0.0.1:43361/api/dashboard",
+    "stages": [
+      150,
+      250
+    ],
+    "profile": "isolated-bursts",
+    "rateLimited": 0,
+    "cohorts": [
+      {
+        "members": 150,
+        "requests": 150,
+        "p95Ms": 300.71
+      },
+      {
+        "members": 250,
+        "requests": 250,
+        "p95Ms": 888
+      }
+    ],
+    "requests": 400,
+    "failedRequestRate": 0,
+    "checkSuccessRate": 100,
+    "responseMs": {
+      "average": 224.9,
+      "p90": 716.95,
+      "p95": 863.23,
+      "maximum": 1012.83
+    },
+    "thresholds": {
+      "failedRequestRatePercent": "<1%",
+      "responseP95Ms": "<1500 ms",
+      "endpointStatus": "HTTP 200 JSON"
+    }
+  },
+  "supplemental": {
+    "offline": {
+      "run": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47483803811",
+      "total": 33,
+      "passed": 33
+    },
+    "upgrade": {
+      "run": "https://github.com/VERA-GRC-IRM/VERA/actions/runs/47483801353",
+      "total": 1,
+      "passed": 1
+    },
+    "guided_tour_edge": [
+      {
+        "theme": "light",
+        "violations": []
+      },
+      {
+        "theme": "dark",
+        "violations": []
+      },
+      {
+        "theme": "contrast",
+        "violations": []
+      },
+      {
+        "theme": "femsa",
+        "violations": []
+      }
+    ],
+    "offline_firefox": {
+      "scope": "local production build; drafts, restore and saved sections",
+      "total": 13,
+      "passed": 13
+    }
+  },
+  "pending": [
+    "sustained-ramp load and end-to-end latency in representative hosted staging",
+    "manual screen reader, real browser zoom and physical devices",
+    "production authenticated acceptance"
+  ]
+}

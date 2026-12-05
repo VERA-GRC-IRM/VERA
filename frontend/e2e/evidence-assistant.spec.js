@@ -40,7 +40,14 @@ test("Evidencias IA: consulta un TXT visible y muestra el fragmento citado en m�
   await expect(dialog.getByText("El control exige autorización previa para acceder al sistema.")).toBeVisible();
   await expect(dialog.getByRole("link", { name: "Informe de control" })).toHaveAttribute("href", "/evidencias#evidence-EVD-42");
   expect(asked).toBe(1);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - visualViewport.width)).toBeLessThanOrEqual(1);
+  const overflow = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    return Array.from(document.querySelectorAll("body *"))
+      .filter((element) => element.getBoundingClientRect().right > width + 1)
+      .slice(0, 8).map((element) => element.getAttribute("class") || element.tagName);
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    `Elements outside the viewport: ${overflow.join(", ")}`).toBeLessThanOrEqual(1);
 });
 
 test("Evidencias IA: OCR de imagen es explícito y después permite consultar fragmentos", async ({ page }) => {

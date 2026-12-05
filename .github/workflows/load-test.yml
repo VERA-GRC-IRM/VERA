@@ -5,8 +5,12 @@ on:
     inputs:
       staging_url:
         description: HTTPS origin of the isolated VERA staging environment
-        required: true
+        required: false
         type: string
+      ephemeral_staging:
+        description: Run the two concurrent-session bursts against fresh Supabase on the isolated runner
+        default: false
+        type: boolean
       confirm_load_test:
         description: Confirm that this isolated staging environment is approved for load testing
         required: true
@@ -18,7 +22,7 @@ permissions:
 
 jobs:
   load:
-    if: inputs.confirm_load_test == true
+    if: inputs.confirm_load_test == true && inputs.ephemeral_staging != true
     name: k6 dashboard load (150 then 250 VUs)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -29,7 +33,7 @@ jobs:
           persist-credentials: false
 
       - name: Install k6
-        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1
+        uses: grafana/setup-k6-action@43b9fc21641a76002687994433dd586f56e791b1
         with:
           k6-version: 2.3.0
 
@@ -67,6 +71,44 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vera-load-${{ github.run_id }}-${{ github.run_attempt }}
+          path: quality-report/load-summary.*
+          if-no-files-found: warn
+          retention-days: 30
+
+  ephemeral-load:
+    if: inputs.confirm_load_test == true && inputs.ephemeral_staging == true
+    name: Isolated staging (Supabase and 150/250 concurrent panel sessions)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci --prefix backend
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@43b9fc21641a76002687994433dd586f56e791b1
+        with:
+          k6-version: 2.3.0
+
+      - name: Run load in disposable staging
+        run: bash scripts/rehearse-staging-load.sh
+
+      - name: Upload load results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vera-load-ephemeral-${{ github.run_id }}-${{ github.run_attempt }}
           path: quality-report/load-summary.*
           if-no-files-found: warn
           retention-days: 30

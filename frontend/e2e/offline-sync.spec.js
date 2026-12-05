@@ -1,3 +1,4 @@
+import { openOfflineSection } from "./offline-helpers.js";
 import { test, expect } from "@playwright/test";
 
 async function prepareDraft(page, context, userId) {
@@ -9,13 +10,14 @@ async function prepareDraft(page, context, userId) {
   await page.route("**/api/actions", (route) => route.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify({ actions: [{ id: "plan-1", title: "Corregir control", sourceType: "FINDING", storageVersion: 3 }] }) }));
   await page.goto("/sin-conexion");
-  await page.getByLabel("Frase local", { exact: true }).fill("Frase local para sincronizar 2026");
-  await page.getByLabel("Repetir frase local").fill("Frase local para sincronizar 2026");
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase local para sincronizar 2026");
+  await page.getByLabel("Repite la frase").fill("Frase local para sincronizar 2026");
   await page.getByRole("button", { name: "Crear espacio" }).click();
   await page.getByRole("checkbox", { name: "Planes de acción" }).check();
-  await page.getByRole("button", { name: "Actualizar secciones elegidas" }).click();
+  await page.getByRole("button", { name: "Guardar secciones en este dispositivo" }).click();
   await expect(page.getByText("Planes de acción: guardado (1 registros)")).toBeVisible();
   await context.setOffline(true);
+  await openOfflineSection(page, "Borradores y trabajo pendiente");
   await page.getByLabel("Tipo de borrador").selectOption("ACTION_PROGRESS");
   await page.getByLabel("Plan de acción guardado").selectOption("plan-1");
   await page.getByLabel("Avance (%)").fill("75");

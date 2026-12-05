@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, RotateCw } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigationType } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import useAutomaticRefresh from "../hooks/useAutomaticRefresh";
 import { getDashboardSummary } from "../services/dashboardService";
@@ -23,6 +23,7 @@ const ACTION_SOURCE = { AUDIT: "Auditoría", RISK: "Riesgo", CONTROL: "Control",
 const actionDate = (value) => new Date(`${value}T00:00:00`).toLocaleDateString("es-MX", {
   day: "numeric", month: "short", year: "numeric"
 });
+const dashboardScroll = new Map();
 
 function Dashboard() {
   const [summary, setSummary] = useState(null);
@@ -39,6 +40,22 @@ function Dashboard() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [semester, setSemester] = useState(1);
   const [quarter, setQuarter] = useState("Q1");
+  const { key: historyEntry, hash } = useLocation();
+  const navigationType = useNavigationType();
+  const hasSummary = Boolean(summary) && !error;
+
+  useLayoutEffect(() => {
+    if (!hasSummary || hash) return undefined;
+    if (navigationType === "POP" && dashboardScroll.has(historyEntry)) {
+      window.scrollTo({ top: dashboardScroll.get(historyEntry), behavior: "instant" });
+    }
+    const rememberScroll = () => {
+      dashboardScroll.set(historyEntry, window.scrollY);
+      if (dashboardScroll.size > 50) dashboardScroll.delete(dashboardScroll.keys().next().value);
+    };
+    window.addEventListener("scroll", rememberScroll, { passive: true });
+    return () => window.removeEventListener("scroll", rememberScroll);
+  }, [hasSummary, hash, historyEntry, navigationType]);
 
   const load = () => {
     setLoading(true);

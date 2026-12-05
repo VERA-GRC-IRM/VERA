@@ -10,7 +10,7 @@ function AccessShell({ children, variant = "login" }) {
   return <div className={`access-page access-page--${variant}`}>
     <a className="skip-link" href="#access-content">Saltar al contenido</a>
     <header className="access-header">
-      <Link className="access-brand" to="/acerca" onPointerEnter={() => prefetchNavigation("/acerca")} onFocus={() => prefetchNavigation("/acerca")} aria-label="VERA, conocer la plataforma">
+      <Link className="access-brand" to="/acerca" onPointerEnter={() => prefetchNavigation("/acerca")} onFocus={() => prefetchNavigation("/acerca")}>
         <img src="/vera-logo.svg" alt="" width="42" height="42" />
         <span><strong>VERA</strong><small>Digital Systems</small></span>
       </Link>

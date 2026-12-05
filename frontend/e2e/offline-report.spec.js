@@ -19,11 +19,11 @@ test("a filtered UTF-8 CSV and print view work from a saved report without netwo
   await page.route("**/api/planning/report", (route) => route.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify({ scope: "Copia autorizada", rows }) }));
   await page.goto("/sin-conexion");
-  await page.getByLabel("Frase local", { exact: true }).fill("Frase para informe local 2026");
-  await page.getByLabel("Repetir frase local").fill("Frase para informe local 2026");
+  await page.getByLabel("Frase de desbloqueo", { exact: true }).fill("Frase para informe local 2026");
+  await page.getByLabel("Repite la frase").fill("Frase para informe local 2026");
   await page.getByRole("button", { name: "Crear espacio" }).click();
   await page.getByRole("checkbox", { name: "Informe de portafolio" }).check();
-  await page.getByRole("button", { name: "Actualizar secciones elegidas" }).click();
+  await page.getByRole("button", { name: "Guardar secciones en este dispositivo" }).click();
   await expect(page.getByText("Informe de portafolio: guardado (2 registros)")).toBeVisible();
   await context.setOffline(true);
   await page.getByRole("link", { name: "Abrir" }).click();

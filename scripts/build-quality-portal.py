@@ -23,6 +23,7 @@ MAX_ARTIFACT_BYTES = 8 * 1024 * 1024
 PORTFOLIO_SHA = "39894bb585f0e5ba6ddb50a38403c6a548364833"
 PORTFOLIO_PDF = "cuts/vera-software-quality-portfolio-2026-12-04.pdf"
 PORTFOLIO_VALIDATION = "docs/testing/cuts/2026-12-04-validacion-operativa.md"
+PORTFOLIO_RETEST = "docs/testing/cuts/2026-12-04-retest-operativo.md"
 WORKFLOWS = (
     ("Calidad de software", "quality.yml", "Backend, cobertura, lint, build y dependencias"),
     ("Navegadores y accesibilidad", "e2e.yml", "Diferida; ejecución manual conservada, fuera de los gates vigentes"),
@@ -347,7 +348,8 @@ def render(output_dir):
     portfolio_bytes = (ROOT / "docs" / "testing" / PORTFOLIO_PDF).read_bytes()
     portfolio_cut = {"date": "2026-12-04", "evaluated_sha": PORTFOLIO_SHA, "pdf": PORTFOLIO_PDF,
                      "pdf_sha256": hashlib.sha256(portfolio_bytes).hexdigest(),
-                     "operational_validation": f"https://github.com/{REPOSITORY}/blob/main/{PORTFOLIO_VALIDATION}"}
+                     "operational_validation": f"https://github.com/{REPOSITORY}/blob/main/{PORTFOLIO_VALIDATION}",
+                     "operational_retest": f"https://github.com/{REPOSITORY}/blob/main/{PORTFOLIO_RETEST}"}
     release = latest_quality_release()
     release_url = release.get("html_url") if release else f"https://github.com/{REPOSITORY}/releases"
     release_tag = release.get("tag_name") if release else "Releases"
@@ -488,6 +490,7 @@ def render(output_dir):
       <p>4 de diciembre de 2026 · <a href="https://github.com/{escape(REPOSITORY)}/commit/{PORTFOLIO_SHA}"><code>{PORTFOLIO_SHA[:8]}</code></a> · Versión pública de la entrega del equipo.</p></div>
       <div class="archive-links"><a href="{PORTFOLIO_PDF}">Abrir PDF ↗</a>
       <a href="{escape(portfolio_cut["operational_validation"])}">Pruebas operativas ↗</a>
+      <a href="{escape(portfolio_cut["operational_retest"])}">Retest y carga en staging ↗</a>
       <a href="#metricas-vigentes">Consultar métricas de main ↗</a></div></section>
     <section class="panel" id="metricas-vigentes" aria-labelledby="quality-title">
       <div class="section-head"><div><div class="eyebrow dark">GITHUB ACTIONS · MAIN</div>

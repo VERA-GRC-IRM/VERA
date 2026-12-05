@@ -8,7 +8,7 @@ test("respuesta: registra una propuesta visible sin cambiar la evaluación", asy
     likelihood: 2, impact: 2, evaluations: [{ version: 1, level: "Medio", score: 4,
       note: "Valoración inicial de ejemplo", assessedAt: "2026-10-25T00:00:00Z" }], responseDecisions: [] };
   const received = [];
-  await page.route("**/api/planning", (route) => route.fulfill({ json: { proposals: [] } }));
+  await page.route("**/api/planning/audits", (route) => route.fulfill({ json: { proposals: [] } }));
   await page.route("**/api/org-units/available", (route) => route.fulfill({ json: { units: [] } }));
   await page.route("**/api/risk-library/", (route) => route.fulfill({ json: { templates: [], categories: [] } }));
   await page.route("**/api/business-context", (route) => route.fulfill({ json: { records: [] } }));
@@ -38,5 +38,5 @@ test("respuesta: registra una propuesta visible sin cambiar la evaluación", asy
   await expect(page.getByText("Propuesta pendiente de decisión formal.", { exact: false })).toBeVisible();
   expect(received[0].expectedRevision).toBe(0);
   expect(received[0].strategy).toBe("REDUCE");
-  await expect(page.getByText("P×I 4 / 9")).toBeVisible();
+  await expect(page.locator("#risk-RSK-TEST .risk-score")).toHaveText("Histórica · 4/9");
 });

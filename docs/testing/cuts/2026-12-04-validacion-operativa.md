@@ -1,6 +1,6 @@
 # Validación operativa del 4 de diciembre de 2026
 
-Usamos el [commit de VERA `e630e75`](https://github.com/VERA-GRC-IRM/VERA/commit/e630e751eeb70971fdfe38a5200cce790a57a6b3). Este anexo complementa el [corte académico `39894bb`](2026-12-04-resultados-verificados.md). El código de la aplicación era igual en ambos commits. Los datos y las cuentas de estas pruebas fueron sintéticos. La columna de pendientes indica dónde aún falta evidencia para emitir un dictamen.
+Usamos el [commit de VERA `e630e75`](https://github.com/VERA-GRC-IRM/VERA/commit/e630e751eeb70971fdfe38a5200cce790a57a6b3). Este anexo complementa el [corte académico `39894bb`](2026-12-04-resultados-verificados.md). El código de la aplicación era igual en ambos commits. Los datos y las cuentas de estas pruebas fueron sintéticos. El [retest posterior](2026-12-04-retest-operativo.md) registra las correcciones de accesibilidad y la prueba de carga en staging efímero.
 
 | Frente | Qué pasó en la prueba | Qué queda abierto |
 | --- | --- | --- |
