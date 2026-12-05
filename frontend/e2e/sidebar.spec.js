@@ -81,6 +81,7 @@ test("el menú prepara la siguiente vista antes de hacer clic", async ({ page })
   await useSession(page, "DIRECTOR", 2);
   await stubDashboard(page, "DIRECTOR");
   await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Panel de Portafolio" })).toBeVisible();
 
   const mobileMenu = page.getByRole("button", { name: "Abrir menú de navegación" });
   if (await mobileMenu.isVisible()) await mobileMenu.click();

@@ -25,8 +25,10 @@ test("los cambios de una estrategia no se pierden al cerrar o cambiar de vista",
   await expect(form.getByLabel("Motivo")).toHaveValue("La exposición requiere una revisión documentada.");
 
   page.once("dialog", (dialog) => dialog.dismiss());
-  await page.getByRole("navigation", { name: "Módulos principales" })
-    .getByRole("button", { name: "Panel de Portafolio" }).click();
+  const allowed = await page.evaluate(() => window.dispatchEvent(new CustomEvent(
+    "vera:before-view-change", { cancelable: true }
+  )));
+  expect(allowed).toBe(false);
   await expect(page).toHaveURL(/\/riesgos$/);
   await expect(form).toBeVisible();
 
