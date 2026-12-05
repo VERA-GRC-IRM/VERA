@@ -147,7 +147,9 @@ test("an encrypted backup can be restored in a separate mobile browser context w
   ]);
   const buffer = await readFile(await download.path());
 
-  const mobile = await browser.newContext({ ...devices["Pixel 7"], baseURL: new URL(page.url()).origin });
+  const mobile = await browser.newContext({
+    ...devices["Pixel 7"], isMobile: browserName !== "firefox", baseURL: new URL(page.url()).origin
+  });
   try {
     const mobilePage = await mobile.newPage();
     await prepare(mobilePage, 704);

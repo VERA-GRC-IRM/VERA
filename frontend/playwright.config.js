@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const useBuild = process.env.VERA_E2E_PREVIEW === "1";
+const baseURL = useBuild ? "http://127.0.0.1:4173" : "http://127.0.0.1:5173";
 const projects = [
   { name: "chromium", use: { ...devices["Desktop Chrome"] } },
   { name: "firefox", use: { ...devices["Desktop Firefox"] } },
@@ -19,8 +21,8 @@ if (process.env.PLAYWRIGHT_BRANDED_BROWSERS === "1") {
 
 export default defineConfig({
   testDir: "./e2e",
-  // These scenarios require a production build or two independently built releases.
-  testIgnore: /offline-(shell|update|two-releases)\.spec\.js/,
+  // Cross-release testing uses a separately built baseline in its dedicated workflow.
+  testIgnore: useBuild ? /offline-two-releases\.spec\.js/ : /offline-(shell|update|two-releases)\.spec\.js/,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
@@ -31,15 +33,16 @@ export default defineConfig({
     : "list",
   outputDir: "test-results",
   use: {
-    baseURL: "http://127.0.0.1:5173",
+    baseURL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure"
   },
   projects,
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1",
-    url: "http://127.0.0.1:5173",
+    command: useBuild ? "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort"
+      : "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
+    url: baseURL,
     env: { VITE_VERA_DIRECT_REGISTRATION_ENABLED: "true" },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000

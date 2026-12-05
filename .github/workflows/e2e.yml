@@ -42,6 +42,12 @@ jobs:
         run: npm ci
         working-directory: frontend
 
+      - name: Build frontend and service worker for browser tests
+        run: npm run build
+        working-directory: frontend
+        env:
+          VITE_VERA_DIRECT_REGISTRATION_ENABLED: "true"
+
       - name: Install browser binaries
         env:
           BROWSER: ${{ matrix.browser }}
@@ -62,6 +68,7 @@ jobs:
         env:
           CI: "true"
           PLAYWRIGHT_BRANDED_BROWSERS: "1"
+          VERA_E2E_PREVIEW: "1"
 
       - name: Upload browser traces and HTML report
         if: always()

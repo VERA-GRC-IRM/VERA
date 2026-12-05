@@ -1254,7 +1254,7 @@ test("Copiloto: un borrador de propuesta requiere revisión y guardado manual", 
   } }));
   let created = 0;
   await page.route("**/api/planning/auditors", (route) => route.fulfill({ json: { auditors: [] } }));
-  await page.route("**/api/planning/audits", (route) => {
+  await page.route("**/api/planning", (route) => {
     if (route.request().method() === "POST") created += 1;
     return route.fulfill({ json: { proposals: [] } });
   });
