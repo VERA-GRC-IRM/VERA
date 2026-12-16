@@ -27,7 +27,7 @@ export const getRecentAuditActivity = async () => {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message || "No se pudo cargar la actividad reciente.");
+    throw new Error(data.message || "No se pudo cargar la bitácora.");
   }
 
   return data.entries;
